@@ -8,6 +8,14 @@
   `rowOrder = "topDown"`, the first row is drawn on top. The default keeps the
   order of earlier versions.
 
+## Bug fixes
+
+* **Forest plots from `plotData` alone.** `forestPlot()` stopped when it was
+  given `plotData` without `dfres`, although the help page said that `dfres` is
+  not needed then. The parameters are now taken from `plotData`, and the
+  reference text below the plot from its `REFROW` column, which
+  `setupForestPlotData()` now keeps.
+
 # PMXForest 1.4.2
 
 ## Checking covariate names

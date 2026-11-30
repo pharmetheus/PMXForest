@@ -65,7 +65,9 @@ forestPlot(
 \item{dfres}{A data.frame as output from getForestDFSCM, getForestDFFREM or getForestDFemp.}
 
 \item{plotData}{A \code{data.frame} to be used for creating the Forest plot. If
-\code{plotData} is provided \code{dfres} is ignored. See Details.}
+\code{plotData} is provided \code{dfres} is ignored and can be left out: the
+parameters are then taken from \code{plotData}, and the reference text from its
+\code{REFROW} column. See Details.}
 
 \item{plotRelative}{Should the plot be made on the relative scale (TRUE or FALSE)}
 
