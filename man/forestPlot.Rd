@@ -57,6 +57,7 @@ forestPlot(
   size = theme_get()$text$size * 0.8,
   addcodeErr = "NULL",
   xlim = c(NA, NA),
+  rowOrder = c("bottomUp", "topDown"),
   ...
 )
 }
@@ -220,6 +221,13 @@ combinations and \code{FALSE} otherwise, overriding any existing \code{COVEFF} v
 
 \item{xlim}{Numeric length-2 vector giving the x-axis limits for the error-bar panels.
 Default \code{c(NA, NA)} lets the data set the range.}
+
+\item{rowOrder}{The order of the rows within each covariate group, in the error-bar
+panels and in the statistics table. \code{"bottomUp"} (the default) draws the first
+row of each group, in the order of \code{dfCovs}, at the bottom of the group and the
+last row on top. \code{"topDown"} draws the first row on top, so that each group reads
+from the top down in the order of \code{dfCovs}. The order of the groups is the same
+with both values, and the data returned with \code{return = "data"} do not change.}
 
 \item{...}{Arguments passed on to \code{ggpubr::text_grob}.}
 }

@@ -1,5 +1,13 @@
 # PMXForest (development version)
 
+## Other notable additions
+
+* **The rows of a covariate group can be drawn from the top down.**
+  `forestPlot()` draws the first row of each covariate group, in the order of
+  `dfCovs`, at the bottom of the group. With the new argument
+  `rowOrder = "topDown"`, the first row is drawn on top. The default keeps the
+  order of earlier versions.
+
 # PMXForest 1.4.2
 
 ## Checking covariate names
