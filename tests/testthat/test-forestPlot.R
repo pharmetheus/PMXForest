@@ -526,9 +526,7 @@ test_that("rowOrder works with plotData and with labels from generateCovNames()"
   ## plotData from return = "data" is reversed once, not twice
   pd <- forestPlot(dfRowOrder(), return = "data")
   expect_identical(forestPlot(dfRowOrder(), rowOrder = "topDown", return = "data"), pd)
-  drawn <- suppressMessages(drawnTopDown(forestPlot(dfRowOrder(),
-    plotData = pd, rowOrder = "topDown", return = "plotList"
-  )))
+  drawn <- drawnTopDown(forestPlot(plotData = pd, rowOrder = "topDown", return = "plotList"))
   expect_equal(drawn$plot$Weight, c(0.8, 1.0, 1.2))
   expect_equal(drawn$table$Sex, c(1.4, 1.6))
 
@@ -547,4 +545,59 @@ test_that("rowOrder works with plotData and with labels from generateCovNames()"
 
 test_that("forestPlot refuses an unknown rowOrder", {
   expect_error(forestPlot(dfRowOrder(), rowOrder = "sideways"), "should be one of")
+})
+
+# ==============================================================================
+# BLOCK 8: plotData without dfres
+# ==============================================================================
+
+## Every text drawn in a finished Forest plot, the caption below it included.
+drawnTexts <- function(p) {
+  out <- character(0)
+  walk <- function(g, depth = 0) {
+    if (depth > 30) {
+      return(invisible())
+    }
+    if (inherits(g, "text") || inherits(g, "titleGrob")) out <<- c(out, paste(g$label, collapse = " "))
+    for (x in g$grobs) walk(x, depth + 1)
+    for (x in g$children) walk(x, depth + 1)
+  }
+  for (l in p$layers) walk(l$geom_params$grob)
+  out
+}
+
+test_that("setupForestPlotData keeps the REFROW column of dfres", {
+  expect_equal(unique(setupForestPlotData(df_mock)$REFROW), "NO")
+})
+
+test_that("forestPlot draws from plotData alone, without dfres", {
+  pd <- forestPlot(dfRowOrder(), return = "data")
+  expect_equal(
+    drawnTopDown(forestPlot(plotData = pd, return = "plotList")),
+    drawnTopDown(forestPlot(dfRowOrder(), return = "plotList"))
+  )
+  ## no message that dfres is ignored when there is no dfres
+  expect_silent(forestPlot(plotData = pd, return = "plotList"))
+  ## the parameters come from plotData: two error-bar plots and two tables
+  expect_length(forestPlot(plotData = forestPlot(df_mock, return = "data"), return = "plotList"), 4)
+  ## the caption is the one dfres would give
+  for (refrow in c("NO", "YES")) {
+    d <- dfRowOrder()
+    d$REFROW <- refrow
+    pd <- forestPlot(d, return = "data")
+    expect_true(refInfoText(refrow, "func") %in% drawnTexts(forestPlot(plotData = pd)), label = refrow)
+  }
+})
+
+test_that("plotData without REFROW and without dfres gives a plot without the automatic caption", {
+  pd <- forestPlot(dfRowOrder(), return = "data")
+  pd$REFROW <- NULL
+  expect_message(p <- forestPlot(plotData = pd), "REFROW")
+  expect_false(any(grepl("^The reference line", drawnTexts(p))))
+  ## a caption of the caller's own is drawn as before
+  expect_true("Adult male" %in% drawnTexts(forestPlot(plotData = pd, referenceInfo = "Adult male")))
+})
+
+test_that("forestPlot without dfres and without plotData stops with a clear message", {
+  expect_error(forestPlot(), "needs dfres or plotData")
 })

@@ -38,7 +38,9 @@ refInfoText <- function(refrow, referenceParameters, width = 80) {
 #'   tabulated numerical statistics.
 #' @inheritParams setupForestPlotData
 #' @param plotData A \code{data.frame} to be used for creating the Forest plot. If
-#'   \code{plotData} is provided \code{dfres} is ignored. See Details.
+#'   \code{plotData} is provided \code{dfres} is ignored and can be left out: the
+#'   parameters are then taken from \code{plotData}, and the reference text from its
+#'   \code{REFROW} column. See Details.
 #' @param referenceParameters Character string indicating how the reference parameter estimates were obtained.
 #' "final" means the final parameter estimates from the model. "func" means the mean parameter
 #' estimates across the posterior distribution.
@@ -294,6 +296,21 @@ forestPlot <- function(dfres,
   ## so plotData from return = "data" is never reversed twice.
   yRows <- if (rowOrder == "topDown") scale_y_discrete(limits = rev) else NULL
 
+  ## dfres is not needed when plotData is given. The default of `parameters`
+  ## reads dfres, so without dfres the parameters are taken from plotData.
+  if (missing(dfres)) {
+    if (is.null(plotData)) {
+      stop("forestPlot() needs dfres or plotData.", call. = FALSE)
+    }
+    if (missing(parameters)) {
+      parameters <- if (is.factor(plotData$PARAMETER)) {
+        levels(droplevels(plotData$PARAMETER))
+      } else {
+        unique(as.character(plotData$PARAMETER))
+      }
+    }
+  }
+
   ## Setup the plotting data frame
   if (is.null(plotData)) {
     plotData <- setupForestPlotData(dfres,
@@ -310,7 +327,7 @@ forestPlot <- function(dfres,
       onlySignificant       = onlySignificant,
       setSignEff            = setSignEff
     )
-  } else {
+  } else if (!missing(dfres)) {
     message("Will use the provided plotData and ignore dfres\n")
   }
 
@@ -575,9 +592,18 @@ forestPlot <- function(dfres,
   } else if (!is.null(referenceInfo) & referenceInfo != "auto") {
     myPlot <- ggpubr::annotate_figure(myPlot, bottom = ggpubr::text_grob(referenceInfo, size = size, ...))
   } else if (referenceInfo == "auto") {
-    refText <- refInfoText(dfres[1, "REFROW"], referenceParameters)
-
-    myPlot <- ggpubr::annotate_figure(myPlot, bottom = ggpubr::text_grob(refText, size = size, ...))
+    ## Without dfres, REFROW comes from plotData, which carries it from
+    ## setupForestPlotData() on; plotData made otherwise may lack it.
+    refRow <- if (missing(dfres)) plotData$REFROW[1] else dfres[1, "REFROW"]
+    if (is.null(refRow)) {
+      message(
+        "No reference text below the plot: it needs the REFROW column, which plotData ",
+        "does not have. Give the text in referenceInfo, or set referenceInfo = NULL."
+      )
+    } else {
+      refText <- refInfoText(refRow, referenceParameters)
+      myPlot <- ggpubr::annotate_figure(myPlot, bottom = ggpubr::text_grob(refText, size = size, ...))
+    }
   }
 
   ## return either the arranged plot or the list of plot objects
