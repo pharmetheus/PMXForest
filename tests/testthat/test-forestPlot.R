@@ -592,7 +592,7 @@ test_that("forestPlot draws from plotData alone, without dfres", {
 test_that("plotData without REFROW and without dfres gives a plot without the automatic caption", {
   pd <- forestPlot(dfRowOrder(), return = "data")
   pd$REFROW <- NULL
-  expect_message(p <- forestPlot(plotData = pd), "REFROW")
+  expect_no_warning(expect_message(p <- forestPlot(plotData = pd), "REFROW"))
   expect_false(any(grepl("^The reference line", drawnTexts(p))))
   ## a caption of the caller's own is drawn as before
   expect_true("Adult male" %in% drawnTexts(forestPlot(plotData = pd, referenceInfo = "Adult male")))

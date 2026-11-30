@@ -593,8 +593,13 @@ forestPlot <- function(dfres,
     myPlot <- ggpubr::annotate_figure(myPlot, bottom = ggpubr::text_grob(referenceInfo, size = size, ...))
   } else if (referenceInfo == "auto") {
     ## Without dfres, REFROW comes from plotData, which carries it from
-    ## setupForestPlotData() on; plotData made otherwise may lack it.
-    refRow <- if (missing(dfres)) plotData$REFROW[1] else dfres[1, "REFROW"]
+    ## setupForestPlotData() on; plotData made otherwise may lack it. The
+    ## column is looked up by name: `$` on a tibble warns for a missing one.
+    refRow <- if (!missing(dfres)) {
+      dfres[1, "REFROW"]
+    } else if ("REFROW" %in% names(plotData)) {
+      plotData$REFROW[1]
+    }
     if (is.null(refRow)) {
       message(
         "No reference text below the plot: it needs the REFROW column, which plotData ",
