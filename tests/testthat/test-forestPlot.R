@@ -457,3 +457,94 @@ test_that("forestPlot() passes setupForestPlotData() its arguments by their full
     expect_equal(setdiff(nms, names(formals(setupForestPlotData))), character(0))
   }
 })
+
+# ==============================================================================
+# BLOCK 7: order of the rows within each covariate group
+# ==============================================================================
+
+## A dfres of one parameter and two covariate groups, the rows of each group in
+## the order of dfCovs: weight 50, 70 and 90 kg, then male and female. Each row
+## has its own point estimate, so a drawn point or table entry tells which row
+## it is.
+dfRowOrder <- function() {
+  d <- df_mock[rep(1, 5), ]
+  d$PARAMETER <- "CL"
+  d$GROUPNAME <- c("Weight", "Weight", "Weight", "Sex", "Sex")
+  labs <- c("50 kg", "70 kg", "90 kg", "Male", "Female")
+  d$COVNAME <- factor(labs, levels = labs)
+  d$COVNUM <- 1:5
+  d$POINT_NOVAR_REL_REFFUNC <- c(0.8, 1.0, 1.2, 1.4, 1.6)
+  d$Q1_NOVAR_REL_REFFUNC <- d$POINT_NOVAR_REL_REFFUNC - 0.05
+  d$Q2_NOVAR_REL_REFFUNC <- d$POINT_NOVAR_REL_REFFUNC + 0.05
+  rownames(d) <- NULL
+  d
+}
+
+## The point estimates of each covariate group from the top of the panel
+## down, read from the error-bar plot and from the statistics table.
+drawnTopDown <- function(plots) {
+  fromLayer <- function(p, geom, value) {
+    b <- ggplot2::ggplot_build(p)
+    isGeom <- vapply(p$layers, function(l) inherits(l$geom, geom), logical(1))
+    d <- b$data[[which(isGeom)]]
+    groups <- as.character(b$layout$layout$GROUPNAMELABEL[match(d$PANEL, b$layout$layout$PANEL)])
+    lapply(split(d, factor(groups, levels = unique(groups))), function(g) {
+      value(g)[order(-g$y)]
+    })
+  }
+  list(
+    plot = fromLayer(plots[[1]], "GeomPoint", function(g) g$x),
+    table = fromLayer(plots[[2]], "GeomText", function(g) as.numeric(sub(" .*", "", g$label)))
+  )
+}
+
+test_that("forestPlot draws the first row of each covariate group at the bottom by default", {
+  drawn <- drawnTopDown(forestPlot(dfRowOrder(), return = "plotList"))
+  for (part in c("plot", "table")) {
+    expect_equal(drawn[[part]]$Weight, c(1.2, 1.0, 0.8), label = part)
+    expect_equal(drawn[[part]]$Sex, c(1.6, 1.4), label = part)
+  }
+  expect_equal(
+    drawnTopDown(forestPlot(dfRowOrder(), rowOrder = "bottomUp", return = "plotList")),
+    drawn
+  )
+})
+
+test_that("forestPlot rowOrder = 'topDown' draws the first row of each group on top", {
+  default <- drawnTopDown(forestPlot(dfRowOrder(), return = "plotList"))
+  drawn <- drawnTopDown(forestPlot(dfRowOrder(), rowOrder = "topDown", return = "plotList"))
+  for (part in c("plot", "table")) {
+    expect_equal(drawn[[part]]$Weight, c(0.8, 1.0, 1.2), label = part)
+    expect_equal(drawn[[part]]$Sex, c(1.4, 1.6), label = part)
+    ## the groups keep their order
+    expect_equal(names(drawn[[part]]), names(default[[part]]), label = part)
+  }
+})
+
+test_that("rowOrder works with plotData and with labels from generateCovNames()", {
+  ## the order is a matter of drawing: the data are the same either way, so
+  ## plotData from return = "data" is reversed once, not twice
+  pd <- forestPlot(dfRowOrder(), return = "data")
+  expect_identical(forestPlot(dfRowOrder(), rowOrder = "topDown", return = "data"), pd)
+  drawn <- suppressMessages(drawnTopDown(forestPlot(dfRowOrder(),
+    plotData = pd, rowOrder = "topDown", return = "plotList"
+  )))
+  expect_equal(drawn$plot$Weight, c(0.8, 1.0, 1.2))
+  expect_equal(drawn$table$Sex, c(1.4, 1.6))
+
+  covs <- data.frame(
+    COVARIATEGROUPS = c("WT", "WT", "WT", "SEX", "SEX"),
+    WT = c(50, 70, 90, -99, -99),
+    SEX = c(-99, -99, -99, 1, 2)
+  )
+  ## generateCovNames() also names the groups after the covariates
+  named <- generateCovNames(covs, dfres = dfRowOrder())
+  expect_equal(levels(named$COVNAME), c("WT=50", "WT=70", "WT=90", "SEX=1", "SEX=2"))
+  drawn <- drawnTopDown(forestPlot(named, rowOrder = "topDown", return = "plotList"))
+  expect_equal(drawn$plot$WT, c(0.8, 1.0, 1.2))
+  expect_equal(drawn$table$SEX, c(1.4, 1.6))
+})
+
+test_that("forestPlot refuses an unknown rowOrder", {
+  expect_error(forestPlot(dfRowOrder(), rowOrder = "sideways"), "should be one of")
+})
