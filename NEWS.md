@@ -1,5 +1,13 @@
 # PMXForest (development version)
 
+## Other notable additions
+
+* **The rows of a covariate group can be drawn from the top down.**
+  `forestPlot()` draws the first row of each covariate group, in the order of
+  `dfCovs`, at the bottom of the group. With the new argument
+  `rowOrder = "topDown"`, the first row is drawn on top. The default keeps the
+  order of earlier versions.
+
 ## Bug fixes
 
 * **Parameter functions for models that name their ETAs and THETAs.**
@@ -12,6 +20,11 @@
   indexed NONMEM variable in `$PK`, such as `A_0(2) = BASE` in an indirect
   response model, `MTIME(1)` or `COM(1)`. Such a statement is now skipped,
   since no parameter can depend on it.
+* **Forest plots from `plotData` alone.** `forestPlot()` stopped when it was
+  given `plotData` without `dfres`, although the help page said that `dfres` is
+  not needed then. The parameters are now taken from `plotData`, and the
+  reference text below the plot from its `REFROW` column, which
+  `setupForestPlotData()` now keeps.
 
 # PMXForest 1.4.2
 
