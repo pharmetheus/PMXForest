@@ -10,7 +10,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">PMXForest</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.3</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,22 @@
       
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.4.3" id="pmxforest-1-4-3">PMXForest 1.4.3<a class="anchor" aria-label="anchor" href="#pmxforest-1-4-3"></a></h2>
+<div class="section level3">
+<h3 id="order-of-the-rows-in-a-covariate-group-1-4-3">Order of the rows in a covariate group<a class="anchor" aria-label="anchor" href="#order-of-the-rows-in-a-covariate-group-1-4-3"></a></h3>
+<p><code><a href="../reference/forestPlot.html">forestPlot()</a></code> draws the first row of each covariate group, in the order of <code>dfCovs</code>, at the bottom of the group. With the new argument <code>rowOrder = "topDown"</code>, the first row is drawn on top. With the default, <code>rowOrder = "bottomUp"</code>, the plots are drawn as in PMXForest 1.4.2.</p>
+</div>
+<div class="section level3">
+<h3 id="bug-fixes-1-4-3">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-4-3"></a></h3>
+<ul><li>
+<strong>Parameter functions for models with named ETAs and THETAs.</strong> <code><a href="../reference/createParamFunction.html">createParamFunction()</a></code> and <code><a href="../reference/nmParsePK.html">nmParsePK()</a></code> stopped with an error when an ETA or a THETA was named in an <code>$ABBR REPLACE</code> record and referred to by that name in <code>$PK</code>, as in <code>ETA(CL)</code> or <code>ETACL</code>. The names are now replaced by the ETA and THETA numbers before <code>$PK</code> is read.</li>
+<li>
+<strong>Parameter functions for models that set an initial condition.</strong> <code><a href="../reference/createParamFunction.html">createParamFunction()</a></code> and <code><a href="../reference/nmParsePK.html">nmParsePK()</a></code> stopped with an error on an assignment in <code>$PK</code> to an indexed NONMEM variable, such as the initial condition <code>A_0(2) = BASE</code> of an indirect response model. Such assignments, <code>MTIME(1)</code> and <code>COM(1)</code> among them, are now skipped: they set values for NONMEM, not parameters of the function.</li>
+<li>
+<strong>Forest plots from <code>plotData</code> alone.</strong> <code><a href="../reference/forestPlot.html">forestPlot()</a></code> stopped with an error when it was given <code>plotData</code> without <code>dfres</code>, although <code>dfres</code> is not needed then, according to the help page. The parameters are now taken from <code>plotData</code>. The reference text below the plot is taken from the <code>REFROW</code> column, which <code><a href="../reference/setupForestPlotData.html">setupForestPlotData()</a></code> now keeps in <code>plotData</code>.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.4.2" id="pmxforest-1-4-2">PMXForest 1.4.2<a class="anchor" aria-label="anchor" href="#pmxforest-1-4-2"></a></h2>
 <div class="section level3">

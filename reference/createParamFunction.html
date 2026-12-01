@@ -24,7 +24,7 @@ a silent error."><!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/
     
     <a class="navbar-brand me-2" href="../index.html">PMXForest</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.3</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -279,6 +279,16 @@ Anything else - <code>$DES</code>, compartment amounts <code>A(n)</code>, verbat
 loops, <code>CALL</code> - raises an error naming the file and line. <code>EPS(n)</code>/<code>ERR(n)</code>
 are accepted in <code>$PRED</code>, where they belong, and refused in <code>$PK</code>, where
 NM-TRAN does not allow them either.</p>
+<p><strong>Named ETAs and THETAs.</strong> A name declared in an <code>$ABBR REPLACE</code> record,
+such as <code>$ABBR REPLACE ETA(CL)=ETA(1)</code>, <code>$ABBR REPLACE ETACL=ETA(1)</code> or
+the list form <code>$ABBR REPLACE THETA(CL,V)=THETA(1,2)</code>, is replaced by what
+it stands for before the block is read, as NONMEM does. The block is then
+read as if the numbers were written in it.</p>
+<p><strong>Indexed NONMEM variables.</strong> An assignment to an indexed NONMEM variable,
+such as the initial condition <code>A_0(2) = BASE</code>, <code>MTIME(1) = 24</code> or
+<code>COM(1) = CL</code>, is skipped. Such a statement sets a value for NONMEM, and no
+parameter can depend on it: the block could read the value back only in
+the indexed form, which is refused.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

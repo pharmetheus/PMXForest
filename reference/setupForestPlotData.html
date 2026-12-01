@@ -10,7 +10,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">PMXForest</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.3</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -203,6 +203,11 @@ be used in the statistics table.</p></dd>
 <code>PARAMETER</code> in the table plots. Used for faceting the table panels in the Forest plot in
 the x-direction (columns).</p></dd>
 
+<dt>REFROW</dt>
+<dd><p><code>"YES"</code> when the results were computed with a reference row
+(<code>dfRefRow</code>), <code>"NO"</code> otherwise. Copied from <code>dfres</code> when it has the column,
+so that <code><a href="forestPlot.html">forestPlot()</a></code> can write the reference text from <code>plotData</code> alone.</p></dd>
+
 <dt>onlySignificant</dt>
 <dd><p>Logical. Should only GROUPNAME with with TRUE in the COVEFF column be
 included in the Forest plot?</p></dd>
@@ -233,16 +238,16 @@ COVEFF will be set to TRUE else be set to FALSE. This will override the existing
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">PMXForest</span><span class="fu">:::</span><span class="fu">setupForestPlotData</span><span class="op">(</span><span class="va">dfres</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 13</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   GROUP…¹ GROUP…² COVEFF COVNAME PARAM…³ PARAM…⁴ STATI…⁵   REF point    q1    q2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> WT      WT      FALSE  WT=58.5 CL      CL      CL          1     1 0.962  1.06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> WT      WT      FALSE  WT=126  CL      CL      CL          1     1 0.962  1.06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> AGE     AGE     FALSE  AGE=22  CL      CL      CL          1     1 0.962  1.06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> AGE     AGE     FALSE  AGE=65  CL      CL      CL          1     1 0.962  1.06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># … with 2 more variables: reference &lt;chr&gt;, STATISTIC &lt;chr&gt;, and abbreviated</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   variable names ¹​GROUPNAME, ²​GROUPNAMELABEL, ³​PARAMETER, ⁴​PARAMETERLABEL,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   ⁵​STATISTICSLABEL</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 14</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   GROUPNAME GROUPNAM…¹ COVEFF COVNAME PARAM…² PARAM…³ STATI…⁴ REFROW   REF point</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> WT        WT         FALSE  WT=58.5 CL      CL      CL      NO         1     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> WT        WT         FALSE  WT=126  CL      CL      CL      NO         1     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> AGE       AGE        FALSE  AGE=22  CL      CL      CL      NO         1     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> AGE       AGE        FALSE  AGE=65  CL      CL      CL      NO         1     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># … with 4 more variables: q1 &lt;dbl&gt;, q2 &lt;dbl&gt;, reference &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   STATISTIC &lt;chr&gt;, and abbreviated variable names ¹​GROUPNAMELABEL,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   ²​PARAMETER, ³​PARAMETERLABEL, ⁴​STATISTICSLABEL</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc"><h2>On this page</h2>

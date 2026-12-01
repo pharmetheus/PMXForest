@@ -10,7 +10,7 @@
     
     <a class="navbar-brand me-2" href="index.html">PMXForest</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.3</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,8 +62,17 @@
 <div id="pmxforest-design-backlog" class="section level1">
 <p>Items parked for future consideration. Not a substitute for GitHub issues; move an item there when it becomes active work.</p>
 <div class="section level2">
+<h2 id="release-plan-1-4-3">Release plan: 1.4.3<a class="anchor" aria-label="anchor" href="#release-plan-1-4-3"></a></h2>
+<p>Release 2026-12-01 through #87, from <code>epic/1.4.3</code>. In scope, all merged:</p>
+<ol style="list-style-type: decimal"><li>
+<code><a href="reference/nmParsePK.html">nmParsePK()</a></code>, and with it <code><a href="reference/createParamFunction.html">createParamFunction()</a></code>, reads names declared in <code>$ABBR REPLACE</code> records and skips assignments to indexed NONMEM variables such as <code>A_0(n)</code>. Issues #85 and #86, fixed in #88.</li>
+<li>
+<code><a href="reference/forestPlot.html">forestPlot()</a></code> has <code>rowOrder</code> for the order of the rows within each covariate group, and draws from <code>plotData</code> without <code>dfres</code>. #89.</li>
+</ol><p>Open: how the model behind #85 declares its bare ETA names. Only <code>$ABBR REPLACE</code> records are read, so a name declared another way still asks for a reference value.</p>
+</div>
+<div class="section level2">
 <h2 id="release-plan-1-4-2">Release plan: 1.4.2<a class="anchor" aria-label="anchor" href="#release-plan-1-4-2"></a></h2>
-<p>Planned for the week of 2026-11-23. Development on <code>epic/1.5.0</code> (named before the version was set to 1.4.2 on 2026-11-18), released through #77. In scope, all merged:</p>
+<p>Released 2026-11-23. Development on <code>epic/1.5.0</code> (named before the version was set to 1.4.2 on 2026-11-18), released through #77. In scope, all merged:</p>
 <ol style="list-style-type: decimal"><li>
 <code><a href="reference/createParamFunction.html">createParamFunction()</a></code> functions carry the covariates they read, and <code><a href="reference/getForestDFSCM.html">getForestDFSCM()</a></code> warns when <code>dfCovs</code> and those names differ. #76, #78.</li>
 <li>Fresh workers load <code>pkgs</code> and their imports from the folders the session loaded them from, so an older PMXForest next to PMXFrem is not loaded. #79, test fix #81. Development build 1.4.1.9000 (2026-11-18) is out for testing by the user who reported the problem.</li>
