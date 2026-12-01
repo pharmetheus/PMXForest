@@ -1,30 +1,30 @@
-# PMXForest (development version)
+# PMXForest 1.4.3
 
-## Other notable additions
+## Order of the rows in a covariate group
 
-* **The rows of a covariate group can be drawn from the top down.**
-  `forestPlot()` draws the first row of each covariate group, in the order of
-  `dfCovs`, at the bottom of the group. With the new argument
-  `rowOrder = "topDown"`, the first row is drawn on top. The default keeps the
-  order of earlier versions.
+`forestPlot()` draws the first row of each covariate group, in the order of
+`dfCovs`, at the bottom of the group. With the new argument
+`rowOrder = "topDown"`, the first row is drawn on top. With the default,
+`rowOrder = "bottomUp"`, the plots are drawn as in PMXForest 1.4.2.
 
 ## Bug fixes
 
-* **Parameter functions for models that name their ETAs and THETAs.**
-  `createParamFunction()` and `nmParsePK()` stopped when `$PK` referred to an
-  ETA or a THETA by a name declared in an `$ABBR REPLACE` record, such as
-  `ETA(CL)` or `ETACL`. The names are now replaced by the numbers they stand
-  for before `$PK` is read.
+* **Parameter functions for models with named ETAs and THETAs.**
+  `createParamFunction()` and `nmParsePK()` stopped with an error when an ETA
+  or a THETA was named in an `$ABBR REPLACE` record and referred to by that
+  name in `$PK`, as in `ETA(CL)` or `ETACL`. The names are now replaced by
+  the ETA and THETA numbers before `$PK` is read.
 * **Parameter functions for models that set an initial condition.**
-  `createParamFunction()` and `nmParsePK()` stopped on an assignment to an
-  indexed NONMEM variable in `$PK`, such as `A_0(2) = BASE` in an indirect
-  response model, `MTIME(1)` or `COM(1)`. Such a statement is now skipped,
-  since no parameter can depend on it.
-* **Forest plots from `plotData` alone.** `forestPlot()` stopped when it was
-  given `plotData` without `dfres`, although the help page said that `dfres` is
-  not needed then. The parameters are now taken from `plotData`, and the
-  reference text below the plot from its `REFROW` column, which
-  `setupForestPlotData()` now keeps.
+  `createParamFunction()` and `nmParsePK()` stopped with an error on an
+  assignment in `$PK` to an indexed NONMEM variable, such as the initial
+  condition `A_0(2) = BASE` of an indirect response model. Such assignments,
+  `MTIME(1)` and `COM(1)` among them, are now skipped: they set values for
+  NONMEM, not parameters of the function.
+* **Forest plots from `plotData` alone.** `forestPlot()` stopped with an
+  error when it was given `plotData` without `dfres`, although `dfres` is not
+  needed then, according to the help page. The parameters are now taken from
+  `plotData`. The reference text below the plot is taken from the `REFROW`
+  column, which `setupForestPlotData()` now keeps in `plotData`.
 
 # PMXForest 1.4.2
 
