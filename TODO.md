@@ -3,11 +3,24 @@
 Items parked for future consideration. Not a substitute for GitHub issues; move an
 item there when it becomes active work.
 
+## Release plan: 1.4.3
+
+Release 2026-12-01 through #87, from `epic/1.4.3`. In scope, all merged:
+
+1. `nmParsePK()`, and with it `createParamFunction()`, reads names declared
+   in `$ABBR REPLACE` records and skips assignments to indexed NONMEM
+   variables such as `A_0(n)`. Issues #85 and #86, fixed in #88.
+2. `forestPlot()` has `rowOrder` for the order of the rows within each
+   covariate group, and draws from `plotData` without `dfres`. #89.
+
+Open: how the model behind #85 declares its bare ETA names. Only
+`$ABBR REPLACE` records are read, so a name declared another way still asks
+for a reference value.
+
 ## Release plan: 1.4.2
 
-Planned for the week of 2026-11-23. Development on `epic/1.5.0` (named before
-the version was set to 1.4.2 on 2026-11-18), released through #77. In scope,
-all merged:
+Released 2026-11-23. Development on `epic/1.5.0` (named before the version
+was set to 1.4.2 on 2026-11-18), released through #77. In scope, all merged:
 
 1. `createParamFunction()` functions carry the covariates they read, and
    `getForestDFSCM()` warns when `dfCovs` and those names differ. #76, #78.
