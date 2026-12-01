@@ -1,3 +1,31 @@
+# PMXForest 1.4.3
+
+## Order of the rows in a covariate group
+
+`forestPlot()` draws the first row of each covariate group, in the order of
+`dfCovs`, at the bottom of the group. With the new argument
+`rowOrder = "topDown"`, the first row is drawn on top. With the default,
+`rowOrder = "bottomUp"`, the plots are drawn as in PMXForest 1.4.2.
+
+## Bug fixes
+
+* **Parameter functions for models with named ETAs and THETAs.**
+  `createParamFunction()` and `nmParsePK()` stopped with an error when an ETA
+  or a THETA was named in an `$ABBR REPLACE` record and referred to by that
+  name in `$PK`, as in `ETA(CL)` or `ETACL`. The names are now replaced by
+  the ETA and THETA numbers before `$PK` is read.
+* **Parameter functions for models that set an initial condition.**
+  `createParamFunction()` and `nmParsePK()` stopped with an error on an
+  assignment in `$PK` to an indexed NONMEM variable, such as the initial
+  condition `A_0(2) = BASE` of an indirect response model. Such assignments,
+  `MTIME(1)` and `COM(1)` among them, are now skipped: they set values for
+  NONMEM, not parameters of the function.
+* **Forest plots from `plotData` alone.** `forestPlot()` stopped with an
+  error when it was given `plotData` without `dfres`, although `dfres` is not
+  needed then, according to the help page. The parameters are now taken from
+  `plotData`. The reference text below the plot is taken from the `REFROW`
+  column, which `setupForestPlotData()` now keeps in `plotData`.
+
 # PMXForest 1.4.2
 
 ## Checking covariate names

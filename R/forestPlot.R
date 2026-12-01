@@ -38,7 +38,9 @@ refInfoText <- function(refrow, referenceParameters, width = 80) {
 #'   tabulated numerical statistics.
 #' @inheritParams setupForestPlotData
 #' @param plotData A \code{data.frame} to be used for creating the Forest plot. If
-#'   \code{plotData} is provided \code{dfres} is ignored. See Details.
+#'   \code{plotData} is provided \code{dfres} is ignored and can be left out: the
+#'   parameters are then taken from \code{plotData}, and the reference text from its
+#'   \code{REFROW} column. See Details.
 #' @param referenceParameters Character string indicating how the reference parameter estimates were obtained.
 #' "final" means the final parameter estimates from the model. "func" means the mean parameter
 #' estimates across the posterior distribution.
@@ -126,6 +128,12 @@ refInfoText <- function(refrow, referenceParameters, width = 80) {
 #' @param addcodeErr A string of code to be applied to each of the panels with error bars.
 #' @param xlim Numeric length-2 vector giving the x-axis limits for the error-bar panels.
 #'   Default \code{c(NA, NA)} lets the data set the range.
+#' @param rowOrder The order of the rows within each covariate group, in the error-bar
+#'   panels and in the statistics table. \code{"bottomUp"} (the default) draws the first
+#'   row of each group, in the order of \code{dfCovs}, at the bottom of the group and the
+#'   last row on top. \code{"topDown"} draws the first row on top, so that each group reads
+#'   from the top down in the order of \code{dfCovs}. The order of the groups is the same
+#'   with both values, and the data returned with \code{return = "data"} do not change.
 #' @param ... Arguments passed on to \code{ggpubr::text_grob}.
 #'
 #' @details
@@ -280,7 +288,29 @@ forestPlot <- function(dfres,
                        size = theme_get()$text$size * 0.8,
                        addcodeErr = "NULL",
                        xlim = c(NA, NA),
+                       rowOrder = c("bottomUp", "topDown"),
                        ...) {
+  rowOrder <- match.arg(rowOrder)
+  ## A discrete axis draws its first level at the bottom, and COVNAME has its
+  ## levels in the order of dfCovs. "topDown" reverses the axis, not the data,
+  ## so plotData from return = "data" is never reversed twice.
+  yRows <- if (rowOrder == "topDown") scale_y_discrete(limits = rev) else NULL
+
+  ## dfres is not needed when plotData is given. The default of `parameters`
+  ## reads dfres, so without dfres the parameters are taken from plotData.
+  if (missing(dfres)) {
+    if (is.null(plotData)) {
+      stop("forestPlot() needs dfres or plotData.", call. = FALSE)
+    }
+    if (missing(parameters)) {
+      parameters <- if (is.factor(plotData$PARAMETER)) {
+        levels(droplevels(plotData$PARAMETER))
+      } else {
+        unique(as.character(plotData$PARAMETER))
+      }
+    }
+  }
+
   ## Setup the plotting data frame
   if (is.null(plotData)) {
     plotData <- setupForestPlotData(dfres,
@@ -297,7 +327,7 @@ forestPlot <- function(dfres,
       onlySignificant       = onlySignificant,
       setSignEff            = setSignEff
     )
-  } else {
+  } else if (!missing(dfres)) {
     message("Will use the provided plotData and ignore dfres\n")
   }
 
@@ -381,6 +411,7 @@ forestPlot <- function(dfres,
       ) +
       ylab(NULL) +
       xlab(xlb) +
+      yRows +
       coord_cartesian(xlim = xlim) +
       theme(plot.margin = unit(c(5.5, 0, 5.5, 5.5), "pt"))
   }
@@ -397,6 +428,7 @@ forestPlot <- function(dfres,
           GROUPNAMELABEL = group_name_label_fun
         ), space = "free"
       ) +
+      yRows +
       theme(axis.text = element_blank()) +
       theme(axis.ticks = element_blank()) +
       theme(axis.title = element_blank()) +
@@ -560,9 +592,23 @@ forestPlot <- function(dfres,
   } else if (!is.null(referenceInfo) & referenceInfo != "auto") {
     myPlot <- ggpubr::annotate_figure(myPlot, bottom = ggpubr::text_grob(referenceInfo, size = size, ...))
   } else if (referenceInfo == "auto") {
-    refText <- refInfoText(dfres[1, "REFROW"], referenceParameters)
-
-    myPlot <- ggpubr::annotate_figure(myPlot, bottom = ggpubr::text_grob(refText, size = size, ...))
+    ## Without dfres, REFROW comes from plotData, which carries it from
+    ## setupForestPlotData() on; plotData made otherwise may lack it. The
+    ## column is looked up by name: `$` on a tibble warns for a missing one.
+    refRow <- if (!missing(dfres)) {
+      dfres[1, "REFROW"]
+    } else if ("REFROW" %in% names(plotData)) {
+      plotData$REFROW[1]
+    }
+    if (is.null(refRow)) {
+      message(
+        "No reference text below the plot: it needs the REFROW column, which plotData ",
+        "does not have. Give the text in referenceInfo, or set referenceInfo = NULL."
+      )
+    } else {
+      refText <- refInfoText(refRow, referenceParameters)
+      myPlot <- ggpubr::annotate_figure(myPlot, bottom = ggpubr::text_grob(refText, size = size, ...))
+    }
   }
 
   ## return either the arranged plot or the list of plot objects

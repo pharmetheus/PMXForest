@@ -92,6 +92,9 @@ be used in the statistics table.}
 \item{STATISTICSLABEL}{Similar to \code{PARAMETERLABEL}. Is the label used for
 \code{PARAMETER} in the table plots. Used for faceting the table panels in the Forest plot in
 the x-direction (columns).}
+\item{REFROW}{\code{"YES"} when the results were computed with a reference row
+(\code{dfRefRow}), \code{"NO"} otherwise. Copied from \code{dfres} when it has the column,
+so that \code{forestPlot()} can write the reference text from \code{plotData} alone.}
 \item{onlySignificant}{Logical. Should only GROUPNAME with with TRUE in the COVEFF column be
 included in the Forest plot?}
 \item{setSignEff}{NULL of a list. If a list, it should be a list ov vectors with a string for
