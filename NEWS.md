@@ -1,5 +1,13 @@
 # PMXForest (development version)
 
+## Changes to existing behaviour
+
+* **`generateCovNames()` uses a `label_format` given without `name_map`.** It
+  was ignored unless `name_map` was given too. `label_format = "{value} y.o."`
+  now labels the rows `25 y.o.` and `50 y.o.` on its own, and `{name}` stands
+  for the column name of a covariate not in `name_map`. Without `name_map` and
+  `label_format`, the labels are as before.
+
 # PMXForest 1.4.3
 
 ## Order of the rows in a covariate group

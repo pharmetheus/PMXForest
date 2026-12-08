@@ -180,6 +180,26 @@ test_that("generateCovNames label_format controls the name_map labels", {
   expect_equal(res, c("Weight: 58.3 kg (P10)", "Sex: 1 (P10)"))
 })
 
+test_that("generateCovNames applies a label_format given without name_map", {
+  df <- data.frame(
+    COVARIATEGROUPS = c("AGE", "AGE", "SEXN"),
+    AGE = c(25, 50, -99),
+    SEXN = c(-99, -99, 1)
+  )
+  # No name_map is needed when the format has no {name}
+  expect_equal(
+    generateCovNames(df, label_format = "{value} y.o.", level_map = list(SEXN = c("1" = "Male"))),
+    c("25 y.o.", "50 y.o.", "Male")
+  )
+  # {name} is the column name, {unit} the unit_map entry
+  expect_equal(
+    generateCovNames(df, label_format = "{name}: {value} {unit}", unit_map = c(AGE = "years")),
+    c("AGE: 25 years", "AGE: 50 years", "SEXN: 1")
+  )
+  # Without label_format and name_map, the labels keep the COV=value form
+  expect_equal(generateCovNames(df, unit_map = c(AGE = "years")), c("AGE=25 years", "AGE=50 years", "SEXN=1"))
+})
+
 test_that("generateCovNames names the groups from name_map unless group_map says otherwise", {
   df <- data.frame(
     COVARIATEGROUPS = c("WTKGBL", "WTKGBL", "SEXN", "AGE"),
