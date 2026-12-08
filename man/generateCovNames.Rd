@@ -116,6 +116,20 @@ at the shared reference - become a single reference row. As the group is one
 \code{GROUPNAME}, \code{onlySignificant} in \code{\link[=forestPlot]{forestPlot()}} shows or hides it as a
 whole.
 
+The reference row of a one-hot covariate, the row with all its 0/1 columns at
+0, has no column of its own. It is labelled with the level that \code{\link[=setupDfCovs]{setupDfCovs()}}
+recorded when it made \code{dfCovs}. A \code{dfCovs} without that record, such as
+one built by hand, gets a level guessed from the position of the row, as
+\code{\link[=setupDfCovs]{setupDfCovs()}} orders the rows by level: a reference row first in its group is
+labelled one below the lowest level, and a later one one above the level of the
+row before it. The guess is right for consecutive integer levels. When the
+levels are not consecutive, the guess is warned about: for the levels 1, 6 and
+8, coded as \code{COV_6} and \code{COV_8}, it is 5. Build \code{dfCovs} with
+\code{\link[=setupDfCovs]{setupDfCovs()}}, or label the row with \code{level_map}, e.g.
+\code{level_map = list(COV = c("5" = "COV = 1"))}, which also ends the warning.
+With consecutive levels a wrong guess is not warned about: the levels 1, 6 and
+7 also give 5.
+
 Every map is checked: a key given twice is an error, and with \code{warn_unused}, a
 key that matches no covariate or level in \code{dfCovs} - a typo, or a value that
 has changed with the data - is warned about rather than silently ignored.

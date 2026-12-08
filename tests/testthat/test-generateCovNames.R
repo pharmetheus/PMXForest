@@ -497,3 +497,31 @@ test_that("generateCovNames reads catRef from a setup recorded without the dropp
     expect_equal(generateCovNames(dfCovs), odd)
   }
 })
+
+test_that("generateCovNames warns about a reference level guessed among levels that are not consecutive", {
+  # Levels 1, 6 and 8 in a dfCovs built by hand, without the record of setupDfCovs()
+  hand <- data.frame(COVARIATEGROUPS = rep("COV", 3), COV_6 = c(0, 1, 0), COV_8 = c(0, 0, 1))
+  expect_warning(
+    res <- generateCovNames(hand, name_map = c(COV = "COV")),
+    "reference level of COV is guessed as 5 .* 5, 6, 8 .*setupDfCovs\\(\\).*level_map"
+  )
+  expect_equal(res, c("COV = 5", "COV = 6", "COV = 8"))
+  # Labelling the guessed level, as the warning suggests, silences it
+  expect_warning(
+    res <- generateCovNames(hand, level_map = list(COV = c("5" = "COV = 1"))),
+    regexp = NA
+  )
+  expect_equal(res, c("COV = 1", "COV=6", "COV=8"))
+  expect_warning(generateCovNames(hand, label_map = c("COV=5" = "COV = 1")), regexp = NA)
+
+  # Consecutive levels, with the reference first or in between: no warning
+  first <- data.frame(COVARIATEGROUPS = rep("COV", 3), COV_2 = c(0, 1, 0), COV_3 = c(0, 0, 1))
+  expect_warning(expect_equal(generateCovNames(first), c("COV=1", "COV=2", "COV=3")), regexp = NA)
+  between <- data.frame(COVARIATEGROUPS = rep("COV", 3), COV_1 = c(1, 0, 0), COV_3 = c(0, 0, 1))
+  expect_warning(expect_equal(generateCovNames(between), c("COV=1", "COV=2", "COV=3")), regexp = NA)
+
+  # The level recorded by setupDfCovs() is not a guess
+  d <- data.frame(ID = 1:60, COV = rep(c(1, 6, 8), c(30, 18, 12)))
+  dfCovs <- setupDfCovs(d, covariates = "COV", idVar = "ID")
+  expect_warning(expect_equal(generateCovNames(dfCovs), c("COV=1", "COV=6", "COV=8")), regexp = NA)
+})

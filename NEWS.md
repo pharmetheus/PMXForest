@@ -1,5 +1,14 @@
 # PMXForest (development version)
 
+## Other notable additions
+
+* **`generateCovNames()` warns about a reference level it had to guess.** In a
+  `dfCovs` built without `setupDfCovs()`, the level of a one-hot reference row
+  is guessed from the position of the row. For levels that are not
+  consecutive, such as 1, 6 and 8, the guess (5) is likely wrong, and a
+  warning now names it. A `level_map` entry for the guessed level ends the
+  warning. The help page describes the guess.
+
 ## Changes to existing behaviour
 
 * **`generateCovNames()` uses a `label_format` given without `name_map`.** It

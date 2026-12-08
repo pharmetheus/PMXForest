@@ -30,6 +30,20 @@
 #' \code{GROUPNAME}, \code{onlySignificant} in [forestPlot()] shows or hides it as a
 #' whole.
 #'
+#' The reference row of a one-hot covariate, the row with all its 0/1 columns at
+#' 0, has no column of its own. It is labelled with the level that [setupDfCovs()]
+#' recorded when it made \code{dfCovs}. A \code{dfCovs} without that record, such as
+#' one built by hand, gets a level guessed from the position of the row, as
+#' [setupDfCovs()] orders the rows by level: a reference row first in its group is
+#' labelled one below the lowest level, and a later one one above the level of the
+#' row before it. The guess is right for consecutive integer levels. When the
+#' levels are not consecutive, the guess is warned about: for the levels 1, 6 and
+#' 8, coded as \code{COV_6} and \code{COV_8}, it is 5. Build \code{dfCovs} with
+#' [setupDfCovs()], or label the row with \code{level_map}, e.g.
+#' \code{level_map = list(COV = c("5" = "COV = 1"))}, which also ends the warning.
+#' With consecutive levels a wrong guess is not warned about: the levels 1, 6 and
+#' 7 also give 5.
+#'
 #' Every map is checked: a key given twice is an error, and with \code{warn_unused}, a
 #' key that matches no covariate or level in \code{dfCovs} - a typo, or a value that
 #' has changed with the data - is warned about rather than silently ignored.
@@ -216,6 +230,7 @@ generateCovNames <- function(dfCovs, dfres = NULL, unit_map = NULL, label_map = 
     return(as.character(val))
   })
   base_strings <- paste0(groups, "=", values)
+  warnGuessedRefs(dfCovs, groups, values, sep, setup, level_map, label_map)
 
   # Check the maps against each other and against dfCovs
   dummy_of <- dummyGroupLookup(dummy_groups, groups)
@@ -383,16 +398,12 @@ oneHotColumns <- function(cols, grp, sep) {
   return(cand[!is.na(lev)])
 }
 
-## The level of the all-zero row of a one-hot group, which has no column of
-## its own. setupDfCovs() records the level it dropped for each covariate
+## The level of the all-zero row of a one-hot group as setupDfCovs() recorded
+## it, or NULL. setupDfCovs() records the level it dropped for each covariate
 ## (oneHotRef). A setup recorded by PMXForest 1.4.1 or earlier has only the
 ## catRef, which gives the level when it resolves to a number for grp: a bare
-## value, a named entry or `default`, looked up as the other catRef readers
-## do. Otherwise the level comes from the row's position: getCovStats() lays
-## the levels out in sorted order with the reference in its place, so the
-## reference sits right after the dummy rows before it. That guess is right
-## only for consecutive integer levels.
-oneHotRefLevel <- function(levels, pos, setup = NULL, grp = NULL) {
+## value, a named entry or `default`, looked up as the other catRef readers do.
+oneHotKnownRef <- function(setup, grp) {
   recorded <- setup$oneHotRef[[grp]]
   if (!is.null(recorded)) {
     return(recorded)
@@ -401,10 +412,64 @@ oneHotRefLevel <- function(levels, pos, setup = NULL, grp = NULL) {
   if (is.numeric(spec) && length(spec) == 1) {
     return(spec)
   }
+  return(NULL)
+}
+
+## The level of the all-zero row of a one-hot group, which has no column of
+## its own: the recorded one, or else a guess from the row's position.
+## getCovStats() lays the levels out in sorted order with the reference in its
+## place, so the reference sits right after the dummy rows before it. That
+## guess is right only for consecutive integer levels; warnGuessedRefs() warns
+## when the levels show it may be wrong.
+oneHotRefLevel <- function(levels, pos, setup = NULL, grp = NULL) {
+  known <- oneHotKnownRef(setup, grp)
+  if (!is.null(known)) {
+    return(known)
+  }
   if (pos <= 1) {
     return(levels[1] - 1)
   }
   return(levels[min(pos, length(levels) + 1) - 1] + 1)
+}
+
+## Warn, once per covariate, when the reference level of a one-hot group was
+## guessed and the guess and the levels of the one-hot columns are not
+## consecutive integers, so that the guess is likely wrong (levels 1, 6 and 8
+## give 5). No warning when level_map or label_map labels the guessed row, as
+## the warning asks. Consecutive levels can still hide a wrong guess (levels
+## 1, 6 and 7 also give 5), which nothing in dfCovs tells from a right one.
+warnGuessedRefs <- function(dfCovs, groups, values, sep, setup, level_map, label_map) {
+  for (grp in unique(groups[!groups %in% names(dfCovs)])) {
+    cols <- oneHotColumns(names(dfCovs), grp, sep)
+    if (length(cols) == 0 || !is.null(oneHotKnownRef(setup, grp))) {
+      next
+    }
+    rows <- which(groups == grp)
+    zero <- rowSums(as.matrix(dfCovs[rows, cols, drop = FALSE]) == 1, na.rm = TRUE) == 0
+    guess <- unique(values[rows][zero])
+    levs <- sort(unique(c(as.numeric(substring(cols, nchar(paste0(grp, sep)) + 1)), as.numeric(guess))))
+    labelled <- isMapped(level_map[[grp]], guess) | isMapped(label_map, paste0(grp, "=", guess))
+    if (length(guess) == 0 || all(diff(levs) == 1) || all(labelled)) {
+      next
+    }
+    warning("The reference level of ", grp, " is guessed as ", paste(guess, collapse = ", "),
+      " from the position of its row in dfCovs, and may be wrong: the levels ",
+      paste(levs, collapse = ", "), " are not consecutive. Build dfCovs with setupDfCovs(), ",
+      "which records the reference level, or label the row with level_map, e.g. level_map = list(",
+      grp, " = c(\"", guess[1], "\" = \"<label>\")).",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+## Whether each key has an entry in map other than "": a label, or NA to drop
+## the row.
+isMapped <- function(map, keys) {
+  if (is.null(map)) {
+    return(rep(FALSE, length(keys)))
+  }
+  return(keys %in% names(map) & !unname(map[keys]) %in% "")
 }
 
 ## Duplicated keys in any map are an error, since a named vector silently uses
