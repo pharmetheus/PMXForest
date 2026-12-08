@@ -1116,19 +1116,26 @@ order, ready for `forestPlot()`.
 | `dummy_groups` | group header, then dummy | merges 0/1 dummy covariates into one group with a single reference row |
 | `group_map` | covariate | group header, where it should differ from `name_map` |
 | `label_map` | `"COV=value"` | label for one row; overrides everything else, `NA` drops the row |
-| `label_format` | | layout of the `name_map` labels, `"{name} = {value} {unit}"` by default |
+| `label_format` | | layout of the row labels when `name_map` or `label_format` is given, `"{name} = {value} {unit}"` by default |
 
 A row's label is taken from the first of `label_map`, `dummy_groups`,
-`level_map` and `name_map` with `label_format` that has one. A covariate in none
-of them keeps its column name, so the maps can be filled in gradually. Without
-`name_map` the labels keep the old layout - `WT=58.3 kg` - so existing scripts
-are unaffected.
+`level_map` and `label_format` that has one. A covariate in none of them keeps
+its column name, so the maps can be filled in gradually. Without `name_map` and
+`label_format` the labels keep the old layout - `WT=58.3 kg` - so existing
+scripts are unaffected.
 
-`label_format` changes the layout of every `name_map` label at once, for example
-to leave the name to the group header:
+`label_format` changes the layout of every label at once, for example to leave
+the name to the group header:
 
 ```{r}
 generateCovNames(dfCovs[1:2, ], name_map = name_map, unit_map = unit_map, label_format = "{value} {unit}")
+```
+
+A format without `{name}` needs no `name_map`. Given on its own,
+`label_format` is applied with the column name in place of `{name}`:
+
+```{r}
+generateCovNames(dfCovs[1:2, ], unit_map = unit_map, label_format = "{value} {unit}")
 ```
 
 ## Dropping rows
