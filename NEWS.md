@@ -9,6 +9,15 @@
   warning now names it. A `level_map` entry for the guessed level ends the
   warning. The help page describes the guess.
 
+## Bug fixes
+
+* **Small bootstrap with an incomplete sample.** `getSamples()` with `n` and
+  a PsN bootstrap raw_results file stopped with the error "missing value where
+  TRUE/FALSE needed" when a sample had a missing or non-finite parameter
+  value. Such samples are now dropped with a warning that names them and the
+  parameters. The same holds for a data frame given with `n`. A `.cov` file
+  with such a value stops with an error that names the parameters.
+
 ## Changes to existing behaviour
 
 * **`generateCovNames()` uses a `label_format` given without `name_map`.** It

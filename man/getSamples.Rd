@@ -64,6 +64,14 @@ verifies that the number of parameters in the \code{extFile} matches the
 dimensions of the covariance matrix. If a mismatch is detected (a known
 NONMEM edge case), the function will \code{stop()} and prompt the user to
 provide a manually aligned data.frame to \code{extFile}.
+
+\strong{Missing values:} When \code{n} is given for a bootstrap raw_results file or a
+data frame, the covariance matrix is built from the rows. A row with a
+missing or non-finite parameter value is then dropped, with a warning that
+names the rows (the PsN model numbers for a raw_results file) and the
+columns. Fewer than two complete rows is an error. Without \code{n}, the rows
+are returned as they are. A \code{.cov} file with a missing or non-finite value
+stops with an error that names the parameters.
 }
 \examples{
 covFile <- system.file("extdata", "SimVal/run7.cov", package = "PMXForest")

@@ -45,6 +45,14 @@
 #'   NONMEM edge case), the function will `stop()` and prompt the user to
 #'   provide a manually aligned data.frame to `extFile`.
 #'
+#'   **Missing values:** When `n` is given for a bootstrap raw_results file or a
+#'   data frame, the covariance matrix is built from the rows. A row with a
+#'   missing or non-finite parameter value is then dropped, with a warning that
+#'   names the rows (the PsN model numbers for a raw_results file) and the
+#'   columns. Fewer than two complete rows is an error. Without `n`, the rows
+#'   are returned as they are. A `.cov` file with a missing or non-finite value
+#'   stops with an error that names the parameters.
+#'
 #' @seealso
 #'   `vignette("Part2-walkthrough", package = "PMXForest")` for how this fits the whole workflow.
 #'
@@ -134,11 +142,12 @@ getSamples <- function(input,
     }
 
     # If n is provided, generate n samples using the covariance matrix
+    dfParameters <- completeSamples(dfParameters, what = "rows", ids = seq_len(nrow(dfParameters)))
     sigma <- cov(dfParameters)
     mu <- colMeans(dfParameters)
 
     # Get the parameters which are fixed based on the covariance
-    fixedmu <- apply(sigma, 2, function(x) all(x == 0))
+    fixedmu <- fixedParameters(sigma)
     tmpnames <- names(dfParameters)
 
     dfSamples <- as.data.frame(mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixedmu))
@@ -175,10 +184,7 @@ getSamples <- function(input,
     }
 
     # Get the parameters which are fixed based on the covariance
-    fixedmu <- rep(FALSE, 1, ncol(sigma))
-    for (j in seq_len(ncol(sigma))) {
-      fixedmu[j] <- all(sigma[, j] == 0)
-    }
+    fixedmu <- fixedParameters(sigma)
     # Draw n samples from cov matrix
     dfParameters <- as.data.frame(mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixedmu))
     names(dfParameters) <- strNames
@@ -250,17 +256,22 @@ getSamples <- function(input,
     if (!is.null(n)) { # Also provided n, i.e. construct a cov matrix
       dfParameters <- dfParameters %>% filter(ofv != 0)
 
-      dfParameters <- dfParameters[, indexvec]
+      ## Column labels as written in the file, for the warning of completeSamples()
+      labels <- names(dfParameters)
+      fileLabels <- names(read.csv(file = input, nrows = 1, check.names = FALSE))
+      labels[seq_along(fileLabels)] <- fileLabels
+      models <- dfParameters$model
+
+      dfParameters <- completeSamples(dfParameters[, indexvec],
+        labels = labels[indexvec], what = "bootstrap samples", idLabel = "models", ids = models
+      )
 
       # Now construct sigma and mu
       sigma <- cov(dfParameters)
       mu <- colMeans(dfParameters)
 
       # Get the parameters which are fixed based on the covariance
-      fixedmu <- rep(FALSE, 1, ncol(sigma))
-      for (j in seq_len(ncol(sigma))) {
-        fixedmu[j] <- all(sigma[, j] == 0)
-      }
+      fixedmu <- fixedParameters(sigma)
 
       dfParameters <- as.data.frame(mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixedmu))
       dfParameters <- addMissingColumns(dfParameters, dfExtSub, zerosindex)
@@ -278,4 +289,71 @@ getSamples <- function(input,
       return(dfParameters)
     }
   }
+}
+
+#' Drop the rows with a missing or non-finite parameter value
+#'
+#' One such value makes `cov()` return NA for the whole row and column of that
+#' parameter, and `mvrnorm_vector()` then stops with "missing value where
+#' TRUE/FALSE needed". The rows are dropped with a warning that names them and
+#' the columns; fewer than two complete rows is an error.
+#'
+#' @param dfParameters A data frame with one parameter per column.
+#' @param labels The column names to use in the warning.
+#' @param what The name of the rows, plural, for the warning.
+#' @param idLabel The name of `ids` in the warning.
+#' @param ids An identifier per row, such as the PsN model number, or NULL.
+#' @return `dfParameters` without the incomplete rows.
+#' @noRd
+completeSamples <- function(dfParameters, labels = names(dfParameters), what = "rows",
+                            idLabel = what, ids = NULL) {
+  nRows <- nrow(dfParameters)
+  bad <- matrix(!vapply(dfParameters, is.finite, logical(nRows)), nrow = nRows)
+  incomplete <- rowSums(bad) > 0
+  if (!any(incomplete)) {
+    return(dfParameters)
+  }
+
+  columns <- paste(labels[colSums(bad) > 0], collapse = ", ")
+  nComplete <- sum(!incomplete)
+  if (nComplete < 2) {
+    stop(nComplete, " of ", nRows, " ", what, " have a value for every parameter. ",
+      "Columns with missing or non-finite values: ", columns, ". ",
+      "A covariance matrix needs at least two complete ", what, ".",
+      call. = FALSE
+    )
+  }
+
+  dropped <- ""
+  if (!is.null(ids)) {
+    ids <- ids[incomplete]
+    if (length(ids) > 10) ids <- c(ids[1:10], "...")
+    dropped <- paste0(" (", idLabel, " ", paste(ids, collapse = ", "), ")")
+  }
+  warning("Dropped ", sum(incomplete), " of ", nRows, " ", what, dropped,
+    " with missing or non-finite parameter values before building the covariance matrix. ",
+    "Columns with such values: ", columns, ".",
+    call. = FALSE
+  )
+  return(dfParameters[!incomplete, , drop = FALSE])
+}
+
+#' The parameters with zero variance in a covariance matrix
+#'
+#' `mvrnorm_vector()` keeps these parameters at their mean. A missing or
+#' non-finite value in the matrix would make the result NA, so the function
+#' stops with the names of the parameters instead.
+#'
+#' @param sigma A covariance matrix with column names.
+#' @return A logical vector, TRUE for a parameter with zero variance.
+#' @noRd
+fixedParameters <- function(sigma) {
+  bad <- colSums(!is.finite(sigma)) > 0
+  if (any(bad)) {
+    stop("The covariance matrix has missing or non-finite values for ",
+      paste(colnames(sigma)[bad], collapse = ", "), ".",
+      call. = FALSE
+    )
+  }
+  return(apply(sigma, 2, function(x) all(x == 0)))
 }

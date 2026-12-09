@@ -311,3 +311,102 @@ test_that("getSamples returns the SIR importance-resampled vectors with the esti
     n_resampled + 1
   )
 })
+
+# --- missing or non-finite parameter values ---
+
+## A copy of the 30-sample bootstrap of run7 with the rows given, in a folder
+## of its own with the raw_results_structure file.
+writeBootstrapCopy <- function(rows) {
+  bsDir <- system.file("extdata", "SimVal/bs7n30.dir", package = "PMXForest")
+  dir <- tempfile("bs")
+  dir.create(dir)
+  file.copy(file.path(bsDir, "raw_results_structure"), dir)
+  write.csv(rows, file.path(dir, "raw_results.csv"), row.names = FALSE)
+  return(file.path(dir, "raw_results.csv"))
+}
+
+collectWarnings <- function(expr) {
+  messages <- character()
+  value <- withCallingHandlers(expr, warning = function(w) {
+    messages <<- c(messages, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  return(list(value = value, warnings = messages))
+}
+
+test_that("getSamples drops bootstrap samples with a missing parameter value before building the covariance matrix", {
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  raw <- read.csv(
+    system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv", package = "PMXForest"),
+    check.names = FALSE
+  )
+  withGaps <- raw
+  withGaps[4, "5. TVV"] <- NA
+  withGaps[9, "3. IIV on CL"] <- NaN
+
+  set.seed(42)
+  res <- collectWarnings(getSamples(writeBootstrapCopy(withGaps), extFile = extFile, n = 20))
+  expect_length(res$warnings, 1)
+  expect_match(res$warnings, "2 of 31 bootstrap samples", fixed = TRUE)
+  expect_match(res$warnings, paste0("models ", raw$model[4], ", ", raw$model[9]), fixed = TRUE)
+  expect_match(res$warnings, "5. TVV, 3. IIV on CL", fixed = TRUE)
+  expect_equal(nrow(res$value), 21)
+  expect_false(anyNA(res$value))
+
+  ## The same draws as from a file without the two samples
+  set.seed(42)
+  expected <- getSamples(writeBootstrapCopy(raw[-c(4, 9), ]), extFile = extFile, n = 20)
+  expect_equal(res$value, expected)
+
+  ## Without n the samples are returned as they are, gaps included
+  expect_warning(asIs <- getSamples(writeBootstrapCopy(withGaps), extFile = extFile), NA)
+  expect_equal(nrow(asIs), 31)
+  expect_equal(sum(is.na(asIs)), 2)
+})
+
+test_that("getSamples names the parameter when too few bootstrap samples are complete", {
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  raw <- read.csv(
+    system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv", package = "PMXForest"),
+    check.names = FALSE
+  )
+  raw[["5. TVV"]] <- NA
+  expect_error(
+    getSamples(writeBootstrapCopy(raw), extFile = extFile, n = 20),
+    "0 of 31 bootstrap samples have a value for every parameter. Columns with missing or non-finite values: 5. TVV",
+    fixed = TRUE
+  )
+})
+
+test_that("getSamples drops data frame rows with a missing value when n is given", {
+  dfParameters <- data.frame(
+    THETA1 = c(1, 1.1, NA, 0.9, 1.05),
+    THETA2 = c(2, 2.2, 2.1, Inf, 1.9)
+  )
+  set.seed(42)
+  res <- collectWarnings(getSamples(dfParameters, n = 5))
+  expect_length(res$warnings, 1)
+  expect_match(res$warnings, "2 of 5 rows", fixed = TRUE)
+  expect_match(res$warnings, "rows 3, 4", fixed = TRUE)
+  expect_match(res$warnings, "THETA1, THETA2", fixed = TRUE)
+  expect_equal(nrow(res$value), 5)
+  expect_false(anyNA(res$value))
+
+  ## Without n the data frame is returned as it is
+  expect_identical(getSamples(dfParameters), dfParameters)
+})
+
+test_that("getSamples names the parameter when the .cov file has a non-finite value", {
+  covFile <- system.file("extdata", "SimVal/run7.cov", package = "PMXForest")
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  covLines <- readLines(covFile)
+  i <- grep("^ THETA2 ", covLines)
+  covLines[i] <- sub("^( THETA2 +\\S+ +)\\S+", "\\1NaN", covLines[i])
+  tmpCov <- tempfile(fileext = ".cov")
+  writeLines(covLines, tmpCov)
+  expect_error(
+    getSamples(tmpCov, extFile = extFile, n = 5),
+    "The covariance matrix has missing or non-finite values for THETA2.",
+    fixed = TRUE
+  )
+})
