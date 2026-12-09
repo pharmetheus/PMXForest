@@ -45,6 +45,11 @@
 #'   NONMEM edge case), the function will `stop()` and prompt the user to
 #'   provide a manually aligned data.frame to `extFile`.
 #'
+#'   **Failed bootstrap runs:** Rows of a bootstrap raw_results file with an
+#'   OFV of 0 or missing are failed runs and are not used. When more than half
+#'   of the rows are dropped this way, a warning gives the count, and when no
+#'   row is left, the function stops.
+#'
 #'   **Missing values:** When `n` is given for a bootstrap raw_results file or a
 #'   data frame, the covariance matrix is built from the rows. A row with a
 #'   missing or non-finite parameter value is then dropped, with a warning that
@@ -252,10 +257,13 @@ getSamples <- function(input,
       return(dfParameters)
     }
 
-    ## Regular raw_results from a bootsrap
-    if (!is.null(n)) { # Also provided n, i.e. construct a cov matrix
-      dfParameters <- dfParameters %>% filter(ofv != 0)
+    ## Regular raw_results from a bootstrap. Rows with an OFV of 0 or missing
+    ## are failed runs and are not used.
+    nFile <- nrow(dfParameters)
+    dfParameters <- dfParameters %>% filter(ofv != 0)
+    nKept <- nrow(dfParameters)
 
+    if (!is.null(n)) { # Also provided n, i.e. construct a cov matrix
       ## Column labels as written in the file, for the warning of completeSamples()
       labels <- names(dfParameters)
       fileLabels <- names(read.csv(file = input, nrows = 1, check.names = FALSE))
@@ -263,8 +271,10 @@ getSamples <- function(input,
       models <- dfParameters$model
 
       dfParameters <- completeSamples(dfParameters[, indexvec],
-        labels = labels[indexvec], what = "bootstrap samples", idLabel = "models", ids = models
+        labels = labels[indexvec], what = "bootstrap samples", idLabel = "models", ids = models,
+        note = ofvDropped(nFile, nKept)
       )
+      warnOfvDropped(nFile, nKept)
 
       # Now construct sigma and mu
       sigma <- cov(dfParameters)
@@ -281,8 +291,10 @@ getSamples <- function(input,
 
       return(dfParameters)
     } else {
-      ## Remove rows with ofv = 0
-      dfParameters <- dfParameters %>% filter(ofv != 0)
+      if (nKept == 0) {
+        stop("No bootstrap samples are left. ", ofvDropped(nFile, nKept), " ", checkBootstrapFile, call. = FALSE)
+      }
+      warnOfvDropped(nFile, nKept)
       dfParameters <- dfParameters[, indexvec]
       dfParameters <- addMissingColumns(dfParameters, dfExtSub, zerosindex)
       dfParameters <- cbind(dfParameters, OBJ = 0)
@@ -303,10 +315,11 @@ getSamples <- function(input,
 #' @param what The name of the rows, plural, for the warning.
 #' @param idLabel The name of `ids` in the warning.
 #' @param ids An identifier per row, such as the PsN model number, or NULL.
+#' @param note A sentence on rows dropped before, for the error, or "".
 #' @return `dfParameters` without the incomplete rows.
 #' @noRd
 completeSamples <- function(dfParameters, labels = names(dfParameters), what = "rows",
-                            idLabel = what, ids = NULL) {
+                            idLabel = what, ids = NULL, note = "") {
   nRows <- nrow(dfParameters)
   bad <- matrix(!vapply(dfParameters, is.finite, logical(nRows)), nrow = nRows)
   incomplete <- rowSums(bad) > 0
@@ -316,6 +329,7 @@ completeSamples <- function(dfParameters, labels = names(dfParameters), what = "
   nComplete <- sum(!incomplete)
   if (nComplete < 2) {
     stop("A covariance matrix needs at least two ", what, " with a finite value for every parameter. ",
+      if (note != "") paste0(note, " "),
       "Complete ", what, ": ", nComplete, " of ", nRows, ".",
       if (columns != "") paste0(" Columns with missing or non-finite values: ", columns, "."),
       call. = FALSE
@@ -339,6 +353,38 @@ completeSamples <- function(dfParameters, labels = names(dfParameters), what = "
     call. = FALSE
   )
   return(dfParameters[!incomplete, , drop = FALSE])
+}
+
+#' The sentence on the bootstrap rows dropped for an OFV of 0 or missing
+#'
+#' @param nFile The number of rows in the raw_results file.
+#' @param nKept The number of rows with an OFV.
+#' @return The sentence, or "" when no row was dropped.
+#' @noRd
+ofvDropped <- function(nFile, nKept) {
+  if (nKept == nFile) {
+    return("")
+  }
+  return(paste0(
+    nFile - nKept, " of ", nFile, " rows in the file were dropped because the OFV is 0 or missing, ",
+    "which leaves ", nKept, "."
+  ))
+}
+
+checkBootstrapFile <- "Check that the file is the raw_results file of a PsN bootstrap."
+
+#' Warn when more than half of the bootstrap rows have an OFV of 0 or missing
+#'
+#' A few failed runs are dropped without a word, as they always were. More than
+#' half suggests failed runs on a large scale, or a file that is not a
+#' bootstrap raw_results file, and the samples then rest on a few rows.
+#'
+#' @inheritParams ofvDropped
+#' @noRd
+warnOfvDropped <- function(nFile, nKept) {
+  if (nFile - nKept > nFile / 2) {
+    warning(ofvDropped(nFile, nKept), " ", checkBootstrapFile, call. = FALSE)
+  }
 }
 
 #' The parameters with zero variance in a covariance matrix

@@ -65,6 +65,11 @@ dimensions of the covariance matrix. If a mismatch is detected (a known
 NONMEM edge case), the function will \code{stop()} and prompt the user to
 provide a manually aligned data.frame to \code{extFile}.
 
+\strong{Failed bootstrap runs:} Rows of a bootstrap raw_results file with an
+OFV of 0 or missing are failed runs and are not used. When more than half
+of the rows are dropped this way, a warning gives the count, and when no
+row is left, the function stops.
+
 \strong{Missing values:} When \code{n} is given for a bootstrap raw_results file or a
 data frame, the covariance matrix is built from the rows. A row with a
 missing or non-finite parameter value is then dropped, with a warning that

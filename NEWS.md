@@ -16,7 +16,10 @@
   TRUE/FALSE needed" when a sample had a missing or non-finite parameter
   value. Such samples are now dropped with a warning that names them and the
   parameters. The same holds for a data frame given with `n`. A `.cov` file
-  with such a value stops with an error that names the parameters.
+  with such a value stops with an error that names the parameters. With fewer
+  than two usable samples, the error gives the counts, including the rows
+  dropped because the OFV is 0 or missing. When more than half of the rows of
+  the file have an OFV of 0 or missing, a warning says so, with or without `n`.
 
 ## Changes to existing behaviour
 

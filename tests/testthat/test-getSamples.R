@@ -401,10 +401,22 @@ test_that("getSamples stops when fewer than two samples are left for the covaria
     system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv", package = "PMXForest"),
     check.names = FALSE
   )
-  raw$ofv[-2] <- 0
+  ## The error counts the rows dropped for an OFV of 0 or missing
+  ofvZero <- raw
+  ofvZero$ofv[-2] <- 0
   expect_error(
-    getSamples(writeBootstrapCopy(raw), extFile = extFile, n = 5),
-    "Complete bootstrap samples: 1 of 1.",
+    getSamples(writeBootstrapCopy(ofvZero), extFile = extFile, n = 5),
+    paste(
+      "30 of 31 rows in the file were dropped because the OFV is 0 or missing, which leaves 1.",
+      "Complete bootstrap samples: 1 of 1."
+    ),
+    fixed = TRUE
+  )
+  ofvMissing <- raw
+  ofvMissing$ofv[-1] <- NA
+  expect_error(
+    getSamples(writeBootstrapCopy(ofvMissing), extFile = extFile, n = 5),
+    "30 of 31 rows in the file were dropped because the OFV is 0 or missing, which leaves 1.",
     fixed = TRUE
   )
 
@@ -413,6 +425,43 @@ test_that("getSamples stops when fewer than two samples are left for the covaria
   expect_error(
     getSamples(dfParameters, n = 5),
     "Complete rows: 1 of 3. Columns with missing or non-finite values: THETA2.",
+    fixed = TRUE
+  )
+})
+
+test_that("getSamples warns when more than half of the bootstrap rows have no OFV", {
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  raw <- read.csv(
+    system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv", package = "PMXForest"),
+    check.names = FALSE
+  )
+  dropped <- "20 of 31 rows in the file were dropped because the OFV is 0 or missing, which leaves 11."
+
+  ## 20 of 31 without an OFV, with and without n
+  mostMissing <- raw
+  mostMissing$ofv[2:21] <- NA
+  res <- collectWarnings(getSamples(writeBootstrapCopy(mostMissing), extFile = extFile, n = 5))
+  expect_length(res$warnings, 1)
+  expect_match(res$warnings, dropped, fixed = TRUE)
+  expect_equal(nrow(res$value), 6)
+  res <- collectWarnings(getSamples(writeBootstrapCopy(mostMissing), extFile = extFile))
+  expect_length(res$warnings, 1)
+  expect_match(res$warnings, dropped, fixed = TRUE)
+  expect_equal(nrow(res$value), 11)
+
+  ## 15 of 31 is not more than half: dropped without a warning, as before
+  someMissing <- raw
+  someMissing$ofv[2:16] <- 0
+  expect_warning(asIs <- getSamples(writeBootstrapCopy(someMissing), extFile = extFile), NA)
+  expect_equal(nrow(asIs), 16)
+  expect_warning(getSamples(writeBootstrapCopy(someMissing), extFile = extFile, n = 5), NA)
+
+  ## Without n, a file with no OFV at all stops with the count
+  noOfv <- raw
+  noOfv$ofv <- NA
+  expect_error(
+    getSamples(writeBootstrapCopy(noOfv), extFile = extFile),
+    "31 of 31 rows in the file were dropped because the OFV is 0 or missing, which leaves 0.",
     fixed = TRUE
   )
 })
