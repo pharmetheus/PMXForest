@@ -373,7 +373,46 @@ test_that("getSamples names the parameter when too few bootstrap samples are com
   raw[["5. TVV"]] <- NA
   expect_error(
     getSamples(writeBootstrapCopy(raw), extFile = extFile, n = 20),
-    "0 of 31 bootstrap samples have a value for every parameter. Columns with missing or non-finite values: 5. TVV",
+    paste(
+      "A covariance matrix needs at least two bootstrap samples with a finite value for every parameter.",
+      "Complete bootstrap samples: 0 of 31. Columns with missing or non-finite values: 5. TVV."
+    ),
+    fixed = TRUE
+  )
+})
+
+test_that("getSamples stops when fewer than two samples are left for the covariance matrix", {
+  ## No missing values: too few rows to start with
+  dfParameters <- data.frame(THETA1 = c(1, 1.1, 0.9), THETA2 = c(2, 2.2, 1.8), OBJ = 0)
+  expect_error(
+    getSamples(dfParameters[0, ], n = 5),
+    "needs at least two rows with a finite value for every parameter. Complete rows: 0 of 0.",
+    fixed = TRUE
+  )
+  expect_error(
+    getSamples(dfParameters[1, ], n = 5),
+    "needs at least two rows with a finite value for every parameter. Complete rows: 1 of 1.",
+    fixed = TRUE
+  )
+
+  ## A bootstrap file with one sample that has an OFV
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  raw <- read.csv(
+    system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv", package = "PMXForest"),
+    check.names = FALSE
+  )
+  raw$ofv[-2] <- 0
+  expect_error(
+    getSamples(writeBootstrapCopy(raw), extFile = extFile, n = 5),
+    "Complete bootstrap samples: 1 of 1.",
+    fixed = TRUE
+  )
+
+  ## Infinite values leave one row: the error names the column
+  dfParameters$THETA2[2:3] <- Inf
+  expect_error(
+    getSamples(dfParameters, n = 5),
+    "Complete rows: 1 of 3. Columns with missing or non-finite values: THETA2.",
     fixed = TRUE
   )
 })
@@ -394,6 +433,9 @@ test_that("getSamples drops data frame rows with a missing value when n is given
 
   ## Without n the data frame is returned as it is
   expect_identical(getSamples(dfParameters), dfParameters)
+
+  ## One dropped row is named in the singular
+  expect_warning(getSamples(dfParameters[-3, ], n = 5), "1 of 4 rows (row 3)", fixed = TRUE)
 })
 
 test_that("getSamples names the parameter when the .cov file has a non-finite value", {

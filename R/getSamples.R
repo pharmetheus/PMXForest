@@ -310,24 +310,27 @@ completeSamples <- function(dfParameters, labels = names(dfParameters), what = "
   nRows <- nrow(dfParameters)
   bad <- matrix(!vapply(dfParameters, is.finite, logical(nRows)), nrow = nRows)
   incomplete <- rowSums(bad) > 0
-  if (!any(incomplete)) {
-    return(dfParameters)
-  }
-
   columns <- paste(labels[colSums(bad) > 0], collapse = ", ")
+
+  ## cov() of fewer than two rows is NA, with or without missing values
   nComplete <- sum(!incomplete)
   if (nComplete < 2) {
-    stop(nComplete, " of ", nRows, " ", what, " have a value for every parameter. ",
-      "Columns with missing or non-finite values: ", columns, ". ",
-      "A covariance matrix needs at least two complete ", what, ".",
+    stop("A covariance matrix needs at least two ", what, " with a finite value for every parameter. ",
+      "Complete ", what, ": ", nComplete, " of ", nRows, ".",
+      if (columns != "") paste0(" Columns with missing or non-finite values: ", columns, "."),
       call. = FALSE
     )
+  }
+  if (!any(incomplete)) {
+    return(dfParameters)
   }
 
   dropped <- ""
   if (!is.null(ids)) {
     ids <- ids[incomplete]
     if (length(ids) > 10) ids <- c(ids[1:10], "...")
+    ## "row 3" for one, "rows 3, 4" for more
+    if (length(ids) == 1) idLabel <- sub("s$", "", idLabel)
     dropped <- paste0(" (", idLabel, " ", paste(ids, collapse = ", "), ")")
   }
   warning("Dropped ", sum(incomplete), " of ", nRows, " ", what, dropped,
