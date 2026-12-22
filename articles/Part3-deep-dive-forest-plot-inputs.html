@@ -26,7 +26,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">PMXForest</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.4</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -1214,21 +1214,25 @@
 <tr class="odd">
 <td><code>label_format</code></td>
 <td></td>
-<td>layout of the <code>name_map</code> labels, <code>"{name} = {value} {unit}"</code> by default</td>
+<td>layout of the row labels when <code>name_map</code> or <code>label_format</code> is given, <code>"{name} = {value} {unit}"</code> by default</td>
 </tr>
 </tbody>
 </table>
-<p>A row’s label is taken from the first of <code>label_map</code>, <code>dummy_groups</code>, <code>level_map</code> and <code>name_map</code> with <code>label_format</code> that has one. A covariate in none of them keeps its column name, so the maps can be filled in gradually. Without <code>name_map</code> the labels keep the old layout - <code>WT=58.3 kg</code> - so existing scripts are unaffected.</p>
-<p><code>label_format</code> changes the layout of every <code>name_map</code> label at once, for example to leave the name to the group header:</p>
+<p>A row’s label is taken from the first of <code>label_map</code>, <code>dummy_groups</code>, <code>level_map</code> and <code>label_format</code> that has one. A covariate in none of them keeps its column name, so the maps can be filled in gradually. Without <code>name_map</code> and <code>label_format</code> the labels keep the old layout - <code>WT=58.3 kg</code> - so existing scripts are unaffected.</p>
+<p><code>label_format</code> changes the layout of every label at once, for example to leave the name to the group header:</p>
 <div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/generateCovNames.html">generateCovNames</a></span><span class="op">(</span><span class="va">dfCovs</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="op">]</span>, name_map <span class="op">=</span> <span class="va">name_map</span>, unit_map <span class="op">=</span> <span class="va">unit_map</span>, label_format <span class="op">=</span> <span class="st">"{value} {unit}"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "58.3 kg" "126 kg"</span></span></code></pre></div>
+<p>A format without <a href="https://github.com/christopherkenny/name" class="external-link">name</a> needs no <code>name_map</code>. Given on its own, <code>label_format</code> is applied with the column name in place of <a href="https://github.com/christopherkenny/name" class="external-link">name</a>:</p>
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/generateCovNames.html">generateCovNames</a></span><span class="op">(</span><span class="va">dfCovs</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="op">]</span>, unit_map <span class="op">=</span> <span class="va">unit_map</span>, label_format <span class="op">=</span> <span class="st">"{value} {unit}"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "58.3 kg" "126 kg"</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="dropping-rows">Dropping rows<a class="anchor" aria-label="anchor" href="#dropping-rows"></a>
 </h3>
 <p>A level set to <code>NA</code> is left out of the plot, and out of the <code>COVNAME</code> and <code>GROUPNAME</code> factor levels, so no empty row or group is left behind:</p>
-<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/generateCovNames.html">generateCovNames</a></span><span class="op">(</span><span class="va">dfCovs</span>,</span>
 <span>  name_map <span class="op">=</span> <span class="va">name_map</span>, unit_map <span class="op">=</span> <span class="va">unit_map</span>,</span>
 <span>  level_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/modifyList.html" class="external-link">modifyList</a></span><span class="op">(</span><span class="va">level_map</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>SEX <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="st">"Male"</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -1242,7 +1246,7 @@
 <h3 id="covariates-coded-as-01-dummies">Covariates coded as 0/1 dummies<a class="anchor" aria-label="anchor" href="#covariates-coded-as-01-dummies"></a>
 </h3>
 <p>A categorical covariate is often in the data as 0/1 dummies against a common reference - <code>GENO1N</code>, <code>GENO3N</code> and <code>GENO4N</code> for ultra-rapid, intermediate and poor metabolisers against extensive ones. <code><a href="../reference/setupDfCovs.html">setupDfCovs()</a></code> treats each dummy as a covariate of its own, so there are three <code>0</code> rows, all at the same reference subject. <code>dummy_groups</code> turns them into one group: each dummy’s <code>1</code> row gets its level, and the <code>0</code> rows become a single reference row.</p>
-<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dfGeno</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  COVARIATEGROUPS <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GENO1N"</span>, <span class="st">"GENO3N"</span>, <span class="st">"GENO4N"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  GENO1N <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="op">-</span><span class="fl">99</span>, <span class="op">-</span><span class="fl">99</span>, <span class="op">-</span><span class="fl">99</span>, <span class="op">-</span><span class="fl">99</span><span class="op">)</span>,</span>
@@ -1268,10 +1272,10 @@
 <h3 id="the-maps-are-checked">The maps are checked<a class="anchor" aria-label="anchor" href="#the-maps-are-checked"></a>
 </h3>
 <p>A key given twice is an error - in a named vector, the first one would silently win. A key that matches nothing in <code>dfCovs</code> is a warning: a typo, a covariate that is not in this model, or a level that is not in the data.</p>
-<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/generateCovNames.html">generateCovNames</a></span><span class="op">(</span><span class="va">dfCovs</span>, name_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>WT <span class="op">=</span> <span class="st">"Weight"</span>, AGE <span class="op">=</span> <span class="st">"Age"</span>, WT <span class="op">=</span> <span class="st">"Body weight"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error: name_map has duplicated keys: WT.</span></span></code></pre></div>
-<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/generateCovNames.html">generateCovNames</a></span><span class="op">(</span><span class="va">dfCovs</span>,</span>
 <span>  name_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>WT <span class="op">=</span> <span class="st">"Weight"</span>, WTKG <span class="op">=</span> <span class="st">"Weight"</span><span class="op">)</span>,</span>
 <span>  level_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>SEX <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="st">"Male"</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="st">"Female"</span>, <span class="st">"9"</span> <span class="op">=</span> <span class="st">"Unknown"</span><span class="op">)</span><span class="op">)</span></span>
@@ -1287,7 +1291,7 @@
 <h2 id="feeding-the-result-forward">10. Feeding the result forward<a class="anchor" aria-label="anchor" href="#feeding-the-result-forward"></a>
 </h2>
 <p>Putting the four inputs together:</p>
-<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dfUsed</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filterByModel.html">filterByModel</a></span><span class="op">(</span><span class="va">dfData</span>, <span class="va">modFile</span><span class="op">)</span></span>
 <span><span class="va">dfCovs</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setupDfCovs.html">setupDfCovs</a></span><span class="op">(</span><span class="va">dfUsed</span>, covariates <span class="op">=</span> <span class="va">covs</span>, idVar <span class="op">=</span> <span class="st">"ID"</span><span class="op">)</span></span>
 <span><span class="va">gen</span>       <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createParamFunction.html">createParamFunction</a></span><span class="op">(</span><span class="va">modFile</span>, parameters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CL"</span>, <span class="st">"V"</span><span class="op">)</span><span class="op">)</span></span>

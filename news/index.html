@@ -10,7 +10,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">PMXForest</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.4</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,21 @@
       
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.4.4" id="pmxforest-1-4-4">PMXForest 1.4.4<a class="anchor" aria-label="anchor" href="#pmxforest-1-4-4"></a></h2>
+<div class="section level3">
+<h3 id="other-notable-additions-1-4-4">Other notable additions<a class="anchor" aria-label="anchor" href="#other-notable-additions-1-4-4"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/generateCovNames.html">generateCovNames()</a></code> warns when a guessed reference level is likely wrong.</strong> In a <code>dfCovs</code> built without <code><a href="../reference/setupDfCovs.html">setupDfCovs()</a></code>, a reference level without a 0/1 column is guessed from the row position. A warning with the guess is now given for non-consecutive levels: the guess is 5 with levels 1 (reference), 6 and 8. To correct the label and end the warning, use <code><a href="../reference/setupDfCovs.html">setupDfCovs()</a></code> or label the guessed level: <code>level_map = list(COV = c("5" = "COV = 1"))</code>.</li></ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-1-4-4">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-4-4"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/getSamples.html">getSamples()</a></code> drops bootstrap samples with missing estimates.</strong> With <code>n</code>, one missing or non-finite estimate in a PsN bootstrap raw_results file or a data frame stopped the function with the error “missing value where TRUE/FALSE needed”. The sample is now dropped, with the sample and parameters named in a warning. With <code>n</code> and fewer than two samples left, an error is given with the number left and the number dropped for an OFV of 0 or missing. With or without <code>n</code>, a warning is now given when more than half of the samples in the file have an OFV of 0 or missing. Errors for missing or non-finite values in a <code>.cov</code> file now contain the parameter names. Results from files without missing values are unchanged.</li></ul></div>
+<div class="section level3">
+<h3 id="changes-to-existing-behaviour-1-4-4">Changes to existing behaviour<a class="anchor" aria-label="anchor" href="#changes-to-existing-behaviour-1-4-4"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/generateCovNames.html">generateCovNames()</a></code> uses <code>label_format</code> without <code>name_map</code>.</strong> <code>label_format</code> was ignored unless <code>name_map</code> was given. With <code>label_format = "{value} y.o."</code> alone, the rows are now labelled <code>25 y.o.</code> and <code>50 y.o.</code>. For a covariate not in <code>name_map</code>, <a href="https://github.com/christopherkenny/name" class="external-link">name</a> is the column name. With neither argument, the labels are as before.</li></ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.4.3" id="pmxforest-1-4-3">PMXForest 1.4.3<a class="anchor" aria-label="anchor" href="#pmxforest-1-4-3"></a></h2>
 <div class="section level3">

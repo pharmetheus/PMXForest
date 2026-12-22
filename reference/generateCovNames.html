@@ -9,8 +9,10 @@ With name_map, a covariate is named once and that name is used in every
 row label and in the group header: name_map = c(WTKGBL = &quot;Weight&quot;) and
 unit_map = c(WTKGBL = &quot;kg&quot;) label the rows &quot;Weight = 58.3 kg&quot; and
 &quot;Weight = 126 kg&quot;, whatever percentiles the data give, and head the group
-&quot;Weight&quot;. Without name_map the labels are &quot;WTKGBL=58.3 kg&quot;, as
-before.
+&quot;Weight&quot;. A label_format given without name_map is applied as
+well, with the column name for {name}: label_format = &quot;{value} y.o.&quot; labels
+the rows of AGE &quot;25 y.o.&quot; and &quot;50 y.o.&quot;. Without name_map
+and label_format the labels are &quot;WTKGBL=58.3 kg&quot;, as before.
 Categorical levels are named per covariate with level_map, e.g.
 level_map = list(SEXN = c(&quot;1&quot; = &quot;Male&quot;, &quot;2&quot; = &quot;Female&quot;)). A level set to
 NA drops its row from the plot.
@@ -21,12 +23,26 @@ genotype, is merged into one group with dummy_groups. Each dummy's
 at the shared reference - become a single reference row. As the group is one
 GROUPNAME, onlySignificant in forestPlot() shows or hides it as a
 whole.
+The reference row of a one-hot covariate, the row with all its 0/1 columns at
+0, has no column of its own. It is labelled with the level that setupDfCovs()
+recorded when it made dfCovs. A dfCovs without that record, such as
+one built by hand, gets a level guessed from the position of the row, as
+setupDfCovs() orders the rows by level: a reference row first in its group is
+labelled one below the lowest level, and a later one one above the level of the
+row before it. The guess is right for consecutive integer levels. When the
+levels are not consecutive, the guess is warned about: for the levels 1, 6 and
+8, coded as COV_6 and COV_8, it is 5. Build dfCovs with
+setupDfCovs(), or label the row with level_map, e.g.
+level_map = list(COV = c(&quot;5&quot; = &quot;COV = 1&quot;)), which also ends the warning.
+With consecutive levels a wrong guess is not warned about: the levels 1, 6 and
+7 also give 5.
 Every map is checked: a key given twice is an error, and with warn_unused, a
 key that matches no covariate or level in dfCovs - a typo, or a value that
 has changed with the data - is warned about rather than silently ignored.
 A row's label is taken from the first of these that gives one: label_map,
-dummy_groups, level_map, name_map with label_format,
-and finally the column name and value, with the unit_map unit appended."><title>Generate and Format Covariate Labels for Forest Plots — generateCovNames • PMXForest</title><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.1.3/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.1.3/bootstrap.bundle.min.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous"><!-- bootstrap-toc --><script src="https://cdn.rawgit.com/afeld/bootstrap-toc/v1.0.1/dist/bootstrap-toc.min.js"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- search --><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Generate and Format Covariate Labels for Forest Plots — generateCovNames"><meta property="og:description" content="Dynamically constructs covariate names from a forest plot covariate data frame.
+dummy_groups, level_map, label_format (when name_map or
+label_format is given), and finally the column name and value, with the
+unit_map unit appended."><title>Generate and Format Covariate Labels for Forest Plots — generateCovNames • PMXForest</title><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.1.3/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.1.3/bootstrap.bundle.min.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous"><!-- bootstrap-toc --><script src="https://cdn.rawgit.com/afeld/bootstrap-toc/v1.0.1/dist/bootstrap-toc.min.js"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- search --><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Generate and Format Covariate Labels for Forest Plots — generateCovNames"><meta property="og:description" content="Dynamically constructs covariate names from a forest plot covariate data frame.
 If dfres is provided, it safely maps these generated labels directly onto the
 results data frame using the COVNUM relational key, returning the updated data frame.
 It features an interactive two-step workflow: run with print_template = TRUE
@@ -36,8 +52,10 @@ With name_map, a covariate is named once and that name is used in every
 row label and in the group header: name_map = c(WTKGBL = &quot;Weight&quot;) and
 unit_map = c(WTKGBL = &quot;kg&quot;) label the rows &quot;Weight = 58.3 kg&quot; and
 &quot;Weight = 126 kg&quot;, whatever percentiles the data give, and head the group
-&quot;Weight&quot;. Without name_map the labels are &quot;WTKGBL=58.3 kg&quot;, as
-before.
+&quot;Weight&quot;. A label_format given without name_map is applied as
+well, with the column name for {name}: label_format = &quot;{value} y.o.&quot; labels
+the rows of AGE &quot;25 y.o.&quot; and &quot;50 y.o.&quot;. Without name_map
+and label_format the labels are &quot;WTKGBL=58.3 kg&quot;, as before.
 Categorical levels are named per covariate with level_map, e.g.
 level_map = list(SEXN = c(&quot;1&quot; = &quot;Male&quot;, &quot;2&quot; = &quot;Female&quot;)). A level set to
 NA drops its row from the plot.
@@ -48,12 +66,26 @@ genotype, is merged into one group with dummy_groups. Each dummy's
 at the shared reference - become a single reference row. As the group is one
 GROUPNAME, onlySignificant in forestPlot() shows or hides it as a
 whole.
+The reference row of a one-hot covariate, the row with all its 0/1 columns at
+0, has no column of its own. It is labelled with the level that setupDfCovs()
+recorded when it made dfCovs. A dfCovs without that record, such as
+one built by hand, gets a level guessed from the position of the row, as
+setupDfCovs() orders the rows by level: a reference row first in its group is
+labelled one below the lowest level, and a later one one above the level of the
+row before it. The guess is right for consecutive integer levels. When the
+levels are not consecutive, the guess is warned about: for the levels 1, 6 and
+8, coded as COV_6 and COV_8, it is 5. Build dfCovs with
+setupDfCovs(), or label the row with level_map, e.g.
+level_map = list(COV = c(&quot;5&quot; = &quot;COV = 1&quot;)), which also ends the warning.
+With consecutive levels a wrong guess is not warned about: the levels 1, 6 and
+7 also give 5.
 Every map is checked: a key given twice is an error, and with warn_unused, a
 key that matches no covariate or level in dfCovs - a typo, or a value that
 has changed with the data - is warned about rather than silently ignored.
 A row's label is taken from the first of these that gives one: label_map,
-dummy_groups, level_map, name_map with label_format,
-and finally the column name and value, with the unit_map unit appended."><!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
+dummy_groups, level_map, label_format (when name_map or
+label_format is given), and finally the column name and value, with the
+unit_map unit appended."><!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
 <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
 <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
 <![endif]--></head><body>
@@ -64,7 +96,7 @@ and finally the column name and value, with the unit_map unit appended."><!-- ma
     
     <a class="navbar-brand me-2" href="../index.html">PMXForest</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.4</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -125,8 +157,10 @@ pass the maps back in to append units, replace categorical labels, or format gro
 row label and in the group header: <code>name_map = c(WTKGBL = "Weight")</code> and
 <code>unit_map = c(WTKGBL = "kg")</code> label the rows <code>"Weight = 58.3 kg"</code> and
 <code>"Weight = 126 kg"</code>, whatever percentiles the data give, and head the group
-<code>"Weight"</code>. Without <code>name_map</code> the labels are <code>"WTKGBL=58.3 kg"</code>, as
-before.</p>
+<code>"Weight"</code>. A <code>label_format</code> given without <code>name_map</code> is applied as
+well, with the column name for <code>{name}</code>: <code>label_format = "{value} y.o."</code> labels
+the rows of <code>AGE</code> <code>"25 y.o."</code> and <code>"50 y.o."</code>. Without <code>name_map</code>
+and <code>label_format</code> the labels are <code>"WTKGBL=58.3 kg"</code>, as before.</p>
 <p>Categorical levels are named per covariate with <code>level_map</code>, e.g.
 <code>level_map = list(SEXN = c("1" = "Male", "2" = "Female"))</code>. A level set to
 <code>NA</code> drops its row from the plot.</p>
@@ -137,12 +171,26 @@ genotype, is merged into one group with <code>dummy_groups</code>. Each dummy's
 at the shared reference - become a single reference row. As the group is one
 <code>GROUPNAME</code>, <code>onlySignificant</code> in <code><a href="forestPlot.html">forestPlot()</a></code> shows or hides it as a
 whole.</p>
+<p>The reference row of a one-hot covariate, the row with all its 0/1 columns at
+0, has no column of its own. It is labelled with the level that <code><a href="setupDfCovs.html">setupDfCovs()</a></code>
+recorded when it made <code>dfCovs</code>. A <code>dfCovs</code> without that record, such as
+one built by hand, gets a level guessed from the position of the row, as
+<code><a href="setupDfCovs.html">setupDfCovs()</a></code> orders the rows by level: a reference row first in its group is
+labelled one below the lowest level, and a later one one above the level of the
+row before it. The guess is right for consecutive integer levels. When the
+levels are not consecutive, the guess is warned about: for the levels 1, 6 and
+8, coded as <code>COV_6</code> and <code>COV_8</code>, it is 5. Build <code>dfCovs</code> with
+<code><a href="setupDfCovs.html">setupDfCovs()</a></code>, or label the row with <code>level_map</code>, e.g.
+<code>level_map = list(COV = c("5" = "COV = 1"))</code>, which also ends the warning.
+With consecutive levels a wrong guess is not warned about: the levels 1, 6 and
+7 also give 5.</p>
 <p>Every map is checked: a key given twice is an error, and with <code>warn_unused</code>, a
 key that matches no covariate or level in <code>dfCovs</code> - a typo, or a value that
 has changed with the data - is warned about rather than silently ignored.</p>
 <p>A row's label is taken from the first of these that gives one: <code>label_map</code>,
-<code>dummy_groups</code>, <code>level_map</code>, <code>name_map</code> with <code>label_format</code>,
-and finally the column name and value, with the <code>unit_map</code> unit appended.</p>
+<code>dummy_groups</code>, <code>level_map</code>, <code>label_format</code> (when <code>name_map</code> or
+<code>label_format</code> is given), and finally the column name and value, with the
+<code>unit_map</code> unit appended.</p>
     </div>
 
     <div class="section level2">
@@ -210,10 +258,12 @@ column name. It also names the groups, see <code>group_map</code>.</p></dd>
 
 
 <dt>label_format</dt>
-<dd><p>The row label used with <code>name_map</code>. <code>{name}</code>, <code>{value}</code>
-and <code>{unit}</code> are replaced by the display name, the covariate value and the
-<code>unit_map</code> entry. Defaults to <code>"{name} = {value} {unit}"</code>; the space before
-an empty unit is dropped.</p></dd>
+<dd><p>The row label, used when <code>name_map</code> is given or when
+<code>label_format</code> itself is given. <code>{name}</code>, <code>{value}</code> and <code>{unit}</code> are replaced
+by the display name from <code>name_map</code> (the column name for a covariate not in
+it), the covariate value and the <code>unit_map</code> entry, e.g. <code>"{value} y.o."</code>.
+Defaults to <code>"{name} = {value} {unit}"</code>; the space before an empty unit is
+dropped.</p></dd>
 
 
 <dt>level_map</dt>

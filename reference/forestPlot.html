@@ -12,7 +12,7 @@ tabulated numerical statistics."><!-- mathjax --><script src="https://cdnjs.clou
     
     <a class="navbar-brand me-2" href="../index.html">PMXForest</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.4</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -198,8 +198,8 @@ the reference line was derived will be displayed. If set to "auto",
 generic information based on <code>referenceParameters</code> and the <code>REFROW</code> column in
 <code>dfres</code> will be included at the bottom of the plot. If not NULL or "auto",
 then the character string will be displayed below the plot. Uses
-<code><a href="https://rpkgs.datanovia.com/ggpubr/reference/annotate_figure.html" class="external-link">ggpubr::annotate_figure</a></code> and <code><a href="https://rpkgs.datanovia.com/ggpubr/reference/text_grob.html" class="external-link">ggpubr::text_grob</a></code> to place and format the text.
-Formatting instructions to <code><a href="https://rpkgs.datanovia.com/ggpubr/reference/text_grob.html" class="external-link">ggpubr::text_grob</a></code> are passed on through <code>...</code>. Default is "auto".</p></dd>
+<code><a href="https://rdrr.io/pkg/ggpubr/man/annotate_figure.html" class="external-link">ggpubr::annotate_figure</a></code> and <code><a href="https://rdrr.io/pkg/ggpubr/man/text_grob.html" class="external-link">ggpubr::text_grob</a></code> to place and format the text.
+Formatting instructions to <code><a href="https://rdrr.io/pkg/ggpubr/man/text_grob.html" class="external-link">ggpubr::text_grob</a></code> are passed on through <code>...</code>. Default is "auto".</p></dd>
 
 
 <dt>labelfun</dt>
@@ -336,7 +336,7 @@ theme base font. Default is rel(0.8).</p></dd>
 
 <dt>return</dt>
 <dd><p>Either "plot" (default), "plotList" or "data". "plot" returns the
-<code><a href="https://rpkgs.datanovia.com/ggpubr/reference/ggarrange.html" class="external-link">ggpubr::ggarrange</a></code> object. "plotList" returns a list of the different plots that
+<code><a href="https://rdrr.io/pkg/ggpubr/man/ggarrange.html" class="external-link">ggpubr::ggarrange</a></code> object. "plotList" returns a list of the different plots that
 make up the Forest plot (see Details). "data" returns a <code>data.frame</code> with the actual
 data used to create the Forest plot.</p></dd>
 
@@ -405,14 +405,14 @@ with both values, and the data returned with <code>return = "data"</code> do not
 
 
 <dt>...</dt>
-<dd><p>Arguments passed on to <code><a href="https://rpkgs.datanovia.com/ggpubr/reference/text_grob.html" class="external-link">ggpubr::text_grob</a></code>.</p></dd>
+<dd><p>Arguments passed on to <code><a href="https://rdrr.io/pkg/ggpubr/man/text_grob.html" class="external-link">ggpubr::text_grob</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     
 
-<p>A <code><a href="https://rpkgs.datanovia.com/ggpubr/reference/ggarrange.html" class="external-link">ggpubr::ggarrange</a></code> object, a list of plots or a <code>data.frame</code>.</p>
+<p>A <code><a href="https://rdrr.io/pkg/ggpubr/man/ggarrange.html" class="external-link">ggpubr::ggarrange</a></code> object, a list of plots or a <code>data.frame</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -447,7 +447,7 @@ estimates over the posterior parameter distribution and selected covariate value
 information text will be <code>referenceInfo</code>.</p>
 <p>The Forest plots are created as a combination of separate errorbar plots and plots with the
 table information. Each panel is a separate plot, which are combined using
-<code><a href="https://rpkgs.datanovia.com/ggpubr/reference/ggarrange.html" class="external-link">ggpubr::ggarrange</a></code>.
+<code><a href="https://rdrr.io/pkg/ggpubr/man/ggarrange.html" class="external-link">ggpubr::ggarrange</a></code>.
 In other words, even if the plot looks like a regular faceted plot it is not. For example,
 in a one parameter Forest plot with <code>table=TRUE</code>, the left panel is an errorbar plot
 with the right
