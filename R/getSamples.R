@@ -45,6 +45,13 @@
 #'   NONMEM edge case), the function will `stop()` and prompt the user to
 #'   provide a manually aligned data.frame to `extFile`.
 #'
+#'   **Same samples on every machine:** With the same seed, the samples drawn
+#'   from a covariance matrix are the same, up to rounding, on every machine and
+#'   in every version of R with the same random number generator. Before
+#'   PMXForest 1.5.0 the samples could differ between machines. Samples drawn
+#'   with an earlier version are not reproduced by later versions, also with the
+#'   same seed.
+#'
 #'   **Failed bootstrap runs:** Rows of a bootstrap raw_results file with an
 #'   OFV of 0 or missing are failed runs and are not used. When more than half
 #'   of the rows are dropped this way, a warning gives the count, and when no

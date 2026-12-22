@@ -23,7 +23,9 @@ which might otherwise return samples in the magnitude of <1E-16 instead of exact
 A vector if iSampleIndex==1 otherwise a matrix with iSampleIndex rows
 }
 \description{
-Samples vectors of values from a vector of means and a varcov matrix
+Samples vectors of values from a vector of means and a varcov matrix.
+With the same seed, the samples are the same on every machine and in every
+version of R, up to rounding, as long as the random number generator is the same.
 }
 \examples{
 ## Final parameter estimates from the SimVal run7 .ext file
