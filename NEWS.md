@@ -1,3 +1,35 @@
+# PMXForest 1.4.4
+
+## Other notable additions
+
+* **`generateCovNames()` warns when a guessed reference level is likely wrong.**
+  In a `dfCovs` built without `setupDfCovs()`, a reference level without a 0/1
+  column is guessed from the row position. A warning with the guess is now given
+  for non-consecutive levels: the guess is 5 with levels 1 (reference), 6 and 8.
+  To correct the label and end the warning, use `setupDfCovs()` or label the
+  guessed level: `level_map = list(COV = c("5" = "COV = 1"))`.
+
+## Bug fixes
+
+* **`getSamples()` drops bootstrap samples with missing estimates.** With `n`,
+  one missing or non-finite estimate in a PsN bootstrap raw_results file or a
+  data frame stopped the function with the error "missing value where TRUE/FALSE
+  needed". The sample is now dropped, with the sample and parameters named in a
+  warning. With `n` and fewer than two samples left, an error is given with the
+  number left and the number dropped for an OFV of 0 or missing. With or without
+  `n`, a warning is now given when more than half of the samples in the file
+  have an OFV of 0 or missing. Errors for missing or non-finite values in a
+  `.cov` file now contain the parameter names. Results from files without
+  missing values are unchanged.
+
+## Changes to existing behaviour
+
+* **`generateCovNames()` uses `label_format` without `name_map`.**
+  `label_format` was ignored unless `name_map` was given. With
+  `label_format = "{value} y.o."` alone, the rows are now labelled `25 y.o.` and
+  `50 y.o.`. For a covariate not in `name_map`, `{name}` is the column name.
+  With neither argument, the labels are as before.
+
 # PMXForest 1.4.3
 
 ## Order of the rows in a covariate group

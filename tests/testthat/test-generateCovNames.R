@@ -180,6 +180,26 @@ test_that("generateCovNames label_format controls the name_map labels", {
   expect_equal(res, c("Weight: 58.3 kg (P10)", "Sex: 1 (P10)"))
 })
 
+test_that("generateCovNames applies a label_format given without name_map", {
+  df <- data.frame(
+    COVARIATEGROUPS = c("AGE", "AGE", "SEXN"),
+    AGE = c(25, 50, -99),
+    SEXN = c(-99, -99, 1)
+  )
+  # No name_map is needed when the format has no {name}
+  expect_equal(
+    generateCovNames(df, label_format = "{value} y.o.", level_map = list(SEXN = c("1" = "Male"))),
+    c("25 y.o.", "50 y.o.", "Male")
+  )
+  # {name} is the column name, {unit} the unit_map entry
+  expect_equal(
+    generateCovNames(df, label_format = "{name}: {value} {unit}", unit_map = c(AGE = "years")),
+    c("AGE: 25 years", "AGE: 50 years", "SEXN: 1")
+  )
+  # Without label_format and name_map, the labels keep the COV=value form
+  expect_equal(generateCovNames(df, unit_map = c(AGE = "years")), c("AGE=25 years", "AGE=50 years", "SEXN=1"))
+})
+
 test_that("generateCovNames names the groups from name_map unless group_map says otherwise", {
   df <- data.frame(
     COVARIATEGROUPS = c("WTKGBL", "WTKGBL", "SEXN", "AGE"),
@@ -476,4 +496,32 @@ test_that("generateCovNames reads catRef from a setup recorded without the dropp
     attr(dfCovs, "pmxCovSetup") <- setup
     expect_equal(generateCovNames(dfCovs), odd)
   }
+})
+
+test_that("generateCovNames warns about a reference level guessed among levels that are not consecutive", {
+  # Levels 1, 6 and 8 in a dfCovs built by hand, without the record of setupDfCovs()
+  hand <- data.frame(COVARIATEGROUPS = rep("COV", 3), COV_6 = c(0, 1, 0), COV_8 = c(0, 0, 1))
+  expect_warning(
+    res <- generateCovNames(hand, name_map = c(COV = "COV")),
+    "reference level of COV is guessed as 5 .* 5, 6, 8 .*setupDfCovs\\(\\).*level_map"
+  )
+  expect_equal(res, c("COV = 5", "COV = 6", "COV = 8"))
+  # Labelling the guessed level, as the warning suggests, silences it
+  expect_warning(
+    res <- generateCovNames(hand, level_map = list(COV = c("5" = "COV = 1"))),
+    regexp = NA
+  )
+  expect_equal(res, c("COV = 1", "COV=6", "COV=8"))
+  expect_warning(generateCovNames(hand, label_map = c("COV=5" = "COV = 1")), regexp = NA)
+
+  # Consecutive levels, with the reference first or in between: no warning
+  first <- data.frame(COVARIATEGROUPS = rep("COV", 3), COV_2 = c(0, 1, 0), COV_3 = c(0, 0, 1))
+  expect_warning(expect_equal(generateCovNames(first), c("COV=1", "COV=2", "COV=3")), regexp = NA)
+  between <- data.frame(COVARIATEGROUPS = rep("COV", 3), COV_1 = c(1, 0, 0), COV_3 = c(0, 0, 1))
+  expect_warning(expect_equal(generateCovNames(between), c("COV=1", "COV=2", "COV=3")), regexp = NA)
+
+  # The level recorded by setupDfCovs() is not a guess
+  d <- data.frame(ID = 1:60, COV = rep(c(1, 6, 8), c(30, 18, 12)))
+  dfCovs <- setupDfCovs(d, covariates = "COV", idVar = "ID")
+  expect_warning(expect_equal(generateCovNames(dfCovs), c("COV=1", "COV=6", "COV=8")), regexp = NA)
 })

@@ -3,6 +3,19 @@
 Items parked for future consideration. Not a substitute for GitHub issues; move an
 item there when it becomes active work.
 
+## Release plan: 1.4.4
+
+Release 2026-12-22 through #93, from `epic/1.4.4`. In scope:
+
+1. `generateCovNames()` uses a `label_format` given without `name_map`, and
+   warns about a one-hot reference level it had to guess. #92.
+2. `getSamples()` drops bootstrap samples with a missing or non-finite
+   parameter value, with a warning, and stops with a clear error when fewer
+   than two samples are left. #94.
+
+Open: the row of PsN model 0, the fit to the original data, is kept among the
+bootstrap samples. Whether to drop the row is not decided.
+
 ## Release plan: 1.4.3
 
 Release 2026-12-01 through #87, from `epic/1.4.3`. In scope, all merged:

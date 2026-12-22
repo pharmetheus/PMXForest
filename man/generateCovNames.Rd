@@ -50,10 +50,12 @@ matched by \code{label_map} is labelled with \code{label_format}, using the
 display name in place of the column name; covariates missing from it keep their
 column name. It also names the groups, see \code{group_map}.}
 
-\item{label_format}{The row label used with \code{name_map}. \code{{name}}, \code{{value}}
-and \code{{unit}} are replaced by the display name, the covariate value and the
-\code{unit_map} entry. Defaults to \code{"{name} = {value} {unit}"}; the space before
-an empty unit is dropped.}
+\item{label_format}{The row label, used when \code{name_map} is given or when
+\code{label_format} itself is given. \code{{name}}, \code{{value}} and \code{{unit}} are replaced
+by the display name from \code{name_map} (the column name for a covariate not in
+it), the covariate value and the \code{unit_map} entry, e.g. \code{"{value} y.o."}.
+Defaults to \code{"{name} = {value} {unit}"}; the space before an empty unit is
+dropped.}
 
 \item{level_map}{A named list with one entry per categorical covariate: a vector
 of labels named by level, e.g.
@@ -97,8 +99,10 @@ With \code{name_map}, a covariate is named once and that name is used in every
 row label and in the group header: \code{name_map = c(WTKGBL = "Weight")} and
 \code{unit_map = c(WTKGBL = "kg")} label the rows \code{"Weight = 58.3 kg"} and
 \code{"Weight = 126 kg"}, whatever percentiles the data give, and head the group
-\code{"Weight"}. Without \code{name_map} the labels are \code{"WTKGBL=58.3 kg"}, as
-before.
+\code{"Weight"}. A \code{label_format} given without \code{name_map} is applied as
+well, with the column name for \code{{name}}: \code{label_format = "{value} y.o."} labels
+the rows of \code{AGE} \code{"25 y.o."} and \code{"50 y.o."}. Without \code{name_map}
+and \code{label_format} the labels are \code{"WTKGBL=58.3 kg"}, as before.
 
 Categorical levels are named per covariate with \code{level_map}, e.g.
 \code{level_map = list(SEXN = c("1" = "Male", "2" = "Female"))}. A level set to
@@ -112,13 +116,28 @@ at the shared reference - become a single reference row. As the group is one
 \code{GROUPNAME}, \code{onlySignificant} in \code{\link[=forestPlot]{forestPlot()}} shows or hides it as a
 whole.
 
+The reference row of a one-hot covariate, the row with all its 0/1 columns at
+0, has no column of its own. It is labelled with the level that \code{\link[=setupDfCovs]{setupDfCovs()}}
+recorded when it made \code{dfCovs}. A \code{dfCovs} without that record, such as
+one built by hand, gets a level guessed from the position of the row, as
+\code{\link[=setupDfCovs]{setupDfCovs()}} orders the rows by level: a reference row first in its group is
+labelled one below the lowest level, and a later one one above the level of the
+row before it. The guess is right for consecutive integer levels. When the
+levels are not consecutive, the guess is warned about: for the levels 1, 6 and
+8, coded as \code{COV_6} and \code{COV_8}, it is 5. Build \code{dfCovs} with
+\code{\link[=setupDfCovs]{setupDfCovs()}}, or label the row with \code{level_map}, e.g.
+\code{level_map = list(COV = c("5" = "COV = 1"))}, which also ends the warning.
+With consecutive levels a wrong guess is not warned about: the levels 1, 6 and
+7 also give 5.
+
 Every map is checked: a key given twice is an error, and with \code{warn_unused}, a
 key that matches no covariate or level in \code{dfCovs} - a typo, or a value that
 has changed with the data - is warned about rather than silently ignored.
 
 A row's label is taken from the first of these that gives one: \code{label_map},
-\code{dummy_groups}, \code{level_map}, \code{name_map} with \code{label_format},
-and finally the column name and value, with the \code{unit_map} unit appended.
+\code{dummy_groups}, \code{level_map}, \code{label_format} (when \code{name_map} or
+\code{label_format} is given), and finally the column name and value, with the
+\code{unit_map} unit appended.
 }
 \examples{
 # 1. Create a synthetic forest plot covariate dataframe
