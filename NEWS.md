@@ -2,32 +2,33 @@
 
 ## Other notable additions
 
-* **`generateCovNames()` warns about a reference level it had to guess.** In a
-  `dfCovs` built without `setupDfCovs()`, the level of a one-hot reference row
-  is guessed from the position of the row. For levels that are not
-  consecutive, such as 1, 6 and 8, the guess (5) is likely wrong, and a
-  warning now names it. A `level_map` entry for the guessed level ends the
-  warning. The help page describes the guess.
+* **`generateCovNames()` warns when a guessed reference level is likely wrong.**
+  In a `dfCovs` built without `setupDfCovs()`, a reference level without a 0/1
+  column is guessed from the row position. A warning with the guess is now given
+  for non-consecutive levels: the guess is 5 with levels 1 (reference), 6 and 8.
+  To correct the label and end the warning, use `setupDfCovs()` or label the
+  guessed level: `level_map = list(COV = c("5" = "COV = 1"))`.
 
 ## Bug fixes
 
-* **Small bootstrap with an incomplete sample.** `getSamples()` with `n` and
-  a PsN bootstrap raw_results file stopped with the error "missing value where
-  TRUE/FALSE needed" when a sample had a missing or non-finite parameter
-  value. Such samples are now dropped with a warning that names them and the
-  parameters. The same holds for a data frame given with `n`. A `.cov` file
-  with such a value stops with an error that names the parameters. With fewer
-  than two usable samples, the error gives the counts, including the rows
-  dropped because the OFV is 0 or missing. When more than half of the rows of
-  the file have an OFV of 0 or missing, a warning says so, with or without `n`.
+* **`getSamples()` drops bootstrap samples with missing estimates.** With `n`,
+  one missing or non-finite estimate in a PsN bootstrap raw_results file or a
+  data frame stopped the function with the error "missing value where TRUE/FALSE
+  needed". The sample is now dropped, with the sample and parameters named in a
+  warning. With `n` and fewer than two samples left, an error is given with the
+  number left and the number dropped for an OFV of 0 or missing. With or without
+  `n`, a warning is now given when more than half of the samples in the file
+  have an OFV of 0 or missing. Errors for missing or non-finite values in a
+  `.cov` file now contain the parameter names. Results from files without
+  missing values are unchanged.
 
 ## Changes to existing behaviour
 
-* **`generateCovNames()` uses a `label_format` given without `name_map`.** It
-  was ignored unless `name_map` was given too. `label_format = "{value} y.o."`
-  now labels the rows `25 y.o.` and `50 y.o.` on its own, and `{name}` stands
-  for the column name of a covariate not in `name_map`. Without `name_map` and
-  `label_format`, the labels are as before.
+* **`generateCovNames()` uses `label_format` without `name_map`.**
+  `label_format` was ignored unless `name_map` was given. With
+  `label_format = "{value} y.o."` alone, the rows are now labelled `25 y.o.` and
+  `50 y.o.`. For a covariate not in `name_map`, `{name}` is the column name.
+  With neither argument, the labels are as before.
 
 # PMXForest 1.4.3
 
