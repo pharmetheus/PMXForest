@@ -311,3 +311,193 @@ test_that("getSamples returns the SIR importance-resampled vectors with the esti
     n_resampled + 1
   )
 })
+
+# --- missing or non-finite parameter values ---
+
+## A copy of the 30-sample bootstrap of run7 with the rows given, in a folder
+## of its own with the raw_results_structure file.
+writeBootstrapCopy <- function(rows) {
+  bsDir <- system.file("extdata", "SimVal/bs7n30.dir", package = "PMXForest")
+  dir <- tempfile("bs")
+  dir.create(dir)
+  file.copy(file.path(bsDir, "raw_results_structure"), dir)
+  write.csv(rows, file.path(dir, "raw_results.csv"), row.names = FALSE)
+  return(file.path(dir, "raw_results.csv"))
+}
+
+collectWarnings <- function(expr) {
+  messages <- character()
+  value <- withCallingHandlers(expr, warning = function(w) {
+    messages <<- c(messages, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  return(list(value = value, warnings = messages))
+}
+
+test_that("getSamples drops bootstrap samples with a missing parameter value before building the covariance matrix", {
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  raw <- read.csv(
+    system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv", package = "PMXForest"),
+    check.names = FALSE
+  )
+  withGaps <- raw
+  withGaps[4, "5. TVV"] <- NA
+  withGaps[9, "3. IIV on CL"] <- NaN
+
+  set.seed(42)
+  res <- collectWarnings(getSamples(writeBootstrapCopy(withGaps), extFile = extFile, n = 20))
+  expect_length(res$warnings, 1)
+  expect_match(res$warnings, "2 of 31 bootstrap samples", fixed = TRUE)
+  expect_match(res$warnings, paste0("models ", raw$model[4], ", ", raw$model[9]), fixed = TRUE)
+  expect_match(res$warnings, "5. TVV, 3. IIV on CL", fixed = TRUE)
+  expect_equal(nrow(res$value), 21)
+  expect_false(anyNA(res$value))
+
+  ## The same draws as from a file without the two samples
+  set.seed(42)
+  expected <- getSamples(writeBootstrapCopy(raw[-c(4, 9), ]), extFile = extFile, n = 20)
+  expect_equal(res$value, expected)
+
+  ## Without n the samples are returned as they are, gaps included
+  expect_warning(asIs <- getSamples(writeBootstrapCopy(withGaps), extFile = extFile), NA)
+  expect_equal(nrow(asIs), 31)
+  expect_equal(sum(is.na(asIs)), 2)
+})
+
+test_that("getSamples names the parameter when too few bootstrap samples are complete", {
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  raw <- read.csv(
+    system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv", package = "PMXForest"),
+    check.names = FALSE
+  )
+  raw[["5. TVV"]] <- NA
+  expect_error(
+    getSamples(writeBootstrapCopy(raw), extFile = extFile, n = 20),
+    paste(
+      "A covariance matrix needs at least two bootstrap samples with a finite value for every parameter.",
+      "Complete bootstrap samples: 0 of 31. Columns with missing or non-finite values: 5. TVV."
+    ),
+    fixed = TRUE
+  )
+})
+
+test_that("getSamples stops when fewer than two samples are left for the covariance matrix", {
+  ## No missing values: too few rows to start with
+  dfParameters <- data.frame(THETA1 = c(1, 1.1, 0.9), THETA2 = c(2, 2.2, 1.8), OBJ = 0)
+  expect_error(
+    getSamples(dfParameters[0, ], n = 5),
+    "needs at least two rows with a finite value for every parameter. Complete rows: 0 of 0.",
+    fixed = TRUE
+  )
+  expect_error(
+    getSamples(dfParameters[1, ], n = 5),
+    "needs at least two rows with a finite value for every parameter. Complete rows: 1 of 1.",
+    fixed = TRUE
+  )
+
+  ## A bootstrap file with one sample that has an OFV
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  raw <- read.csv(
+    system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv", package = "PMXForest"),
+    check.names = FALSE
+  )
+  ## The error counts the rows dropped for an OFV of 0 or missing
+  ofvZero <- raw
+  ofvZero$ofv[-2] <- 0
+  expect_error(
+    getSamples(writeBootstrapCopy(ofvZero), extFile = extFile, n = 5),
+    paste(
+      "30 of 31 rows in the file were dropped because the OFV is 0 or missing, which leaves 1.",
+      "Complete bootstrap samples: 1 of 1."
+    ),
+    fixed = TRUE
+  )
+  ofvMissing <- raw
+  ofvMissing$ofv[-1] <- NA
+  expect_error(
+    getSamples(writeBootstrapCopy(ofvMissing), extFile = extFile, n = 5),
+    "30 of 31 rows in the file were dropped because the OFV is 0 or missing, which leaves 1.",
+    fixed = TRUE
+  )
+
+  ## Infinite values leave one row: the error names the column
+  dfParameters$THETA2[2:3] <- Inf
+  expect_error(
+    getSamples(dfParameters, n = 5),
+    "Complete rows: 1 of 3. Columns with missing or non-finite values: THETA2.",
+    fixed = TRUE
+  )
+})
+
+test_that("getSamples warns when more than half of the bootstrap rows have no OFV", {
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  raw <- read.csv(
+    system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv", package = "PMXForest"),
+    check.names = FALSE
+  )
+  dropped <- "20 of 31 rows in the file were dropped because the OFV is 0 or missing, which leaves 11."
+
+  ## 20 of 31 without an OFV, with and without n
+  mostMissing <- raw
+  mostMissing$ofv[2:21] <- NA
+  res <- collectWarnings(getSamples(writeBootstrapCopy(mostMissing), extFile = extFile, n = 5))
+  expect_length(res$warnings, 1)
+  expect_match(res$warnings, dropped, fixed = TRUE)
+  expect_equal(nrow(res$value), 6)
+  res <- collectWarnings(getSamples(writeBootstrapCopy(mostMissing), extFile = extFile))
+  expect_length(res$warnings, 1)
+  expect_match(res$warnings, dropped, fixed = TRUE)
+  expect_equal(nrow(res$value), 11)
+
+  ## 15 of 31 is not more than half: dropped without a warning, as before
+  someMissing <- raw
+  someMissing$ofv[2:16] <- 0
+  expect_warning(asIs <- getSamples(writeBootstrapCopy(someMissing), extFile = extFile), NA)
+  expect_equal(nrow(asIs), 16)
+  expect_warning(getSamples(writeBootstrapCopy(someMissing), extFile = extFile, n = 5), NA)
+
+  ## Without n, a file with no OFV at all stops with the count
+  noOfv <- raw
+  noOfv$ofv <- NA
+  expect_error(
+    getSamples(writeBootstrapCopy(noOfv), extFile = extFile),
+    "31 of 31 rows in the file were dropped because the OFV is 0 or missing, which leaves 0.",
+    fixed = TRUE
+  )
+})
+
+test_that("getSamples drops data frame rows with a missing value when n is given", {
+  dfParameters <- data.frame(
+    THETA1 = c(1, 1.1, NA, 0.9, 1.05),
+    THETA2 = c(2, 2.2, 2.1, Inf, 1.9)
+  )
+  set.seed(42)
+  res <- collectWarnings(getSamples(dfParameters, n = 5))
+  expect_length(res$warnings, 1)
+  expect_match(res$warnings, "2 of 5 rows", fixed = TRUE)
+  expect_match(res$warnings, "rows 3, 4", fixed = TRUE)
+  expect_match(res$warnings, "THETA1, THETA2", fixed = TRUE)
+  expect_equal(nrow(res$value), 5)
+  expect_false(anyNA(res$value))
+
+  ## Without n the data frame is returned as it is
+  expect_identical(getSamples(dfParameters), dfParameters)
+
+  ## One dropped row is named in the singular
+  expect_warning(getSamples(dfParameters[-3, ], n = 5), "1 of 4 rows (row 3)", fixed = TRUE)
+})
+
+test_that("getSamples names the parameter when the .cov file has a non-finite value", {
+  covFile <- system.file("extdata", "SimVal/run7.cov", package = "PMXForest")
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  covLines <- readLines(covFile)
+  i <- grep("^ THETA2 ", covLines)
+  covLines[i] <- sub("^( THETA2 +\\S+ +)\\S+", "\\1NaN", covLines[i])
+  tmpCov <- tempfile(fileext = ".cov")
+  writeLines(covLines, tmpCov)
+  expect_error(
+    getSamples(tmpCov, extFile = extFile, n = 5),
+    "The covariance matrix has missing or non-finite values for THETA2.",
+    fixed = TRUE
+  )
+})
