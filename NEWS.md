@@ -1,3 +1,15 @@
+# PMXForest 1.5.0
+
+## Changes to existing behaviour
+
+* **Samples drawn by `getSamples()` with a given seed change once.** Until now,
+  samples drawn with the same seed could differ between machines and versions
+  of R. The samples are now the same, up to rounding, wherever the random
+  number generator is the same. A Forest plot made again with a seed used in
+  PMXForest 1.4.4 or earlier will differ slightly, but the distribution of the
+  samples is the same as before. The change applies only to a `.cov` file, and
+  to a bootstrap file or a data frame when `n` is given.
+
 # PMXForest 1.4.4
 
 ## Other notable additions

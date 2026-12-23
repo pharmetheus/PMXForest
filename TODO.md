@@ -3,6 +3,18 @@
 Items parked for future consideration. Not a substitute for GitHub issues; move an
 item there when it becomes active work.
 
+## Release plan: 1.5.0
+
+Release 2026-12-23 through #97, from `epic/1.5.0`. In scope:
+
+1. `getSamples()` draws the same samples on every machine for a given seed.
+   Samples drawn with a given seed change once. #96.
+
+Open: `fremParameterTable()` in PMXFrem 2.5.0 gives missing RSEs when a drawn
+parameter vector has a negative variance, which is the case for the example
+model with the default seed and the new samples. The fix is planned for
+PMXFrem 2.5.1.
+
 ## Release plan: 1.4.4
 
 Release 2026-12-22 through #93, from `epic/1.4.4`. In scope:
