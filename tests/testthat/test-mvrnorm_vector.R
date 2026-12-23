@@ -95,3 +95,83 @@ test_that("mvrnorm_vector handles edge cases and default logic", {
   # Verify the fixed parameter (index 2) remains exactly 20 across all samples
   expect_true(all(res_matrix[, 2] == 20))
 })
+
+# --- the same samples on every machine ---
+
+test_that("mvrnorm_vector draws with the symmetric square root of the covariance matrix", {
+  ## The square root of a 2 x 2 correlation matrix with correlation 0.6 has a
+  ## closed form: 0.9486833 on the diagonal and 0.3162278 beside it.
+  sds <- c(2, 0.01)
+  sigma <- matrix(c(1, 0.6, 0.6, 1), 2) * tcrossprod(sds)
+  root <- matrix(c(3, 1, 1, 3), 2) / sqrt(10) * rep(sds, each = 2)
+  mu <- c(10, -1)
+
+  set.seed(123)
+  z <- matrix(rnorm(8), 4)
+  expected <- z %*% root + rep(mu, each = 4)
+  expect_equal(mvrnorm_vector(mu, sigma, dSeed = 123, iSampleIndex = 4), expected)
+
+  ## One draw
+  set.seed(123)
+  expected <- drop(rnorm(2) %*% root) + mu
+  expect_equal(mvrnorm_vector(mu, sigma, dSeed = 123), expected)
+})
+
+test_that("mvrnorm_vector gives the recorded draw", {
+  ## Computed with a square root from the Denman-Beavers iteration, which uses
+  ## no eigenvectors. MASS::mvrnorm() gives other values, which differ between
+  ## R 4.2.2 and R 4.6.1.
+  sigma <- 0.04 * 0.5^abs(outer(1:15, 1:15, "-"))
+  res <- mvrnorm_vector(rep(0, 15), sigma, dSeed = 123)
+  expect_equal(res[c(1, 2, 8, 15)], c(-0.086565645, 0.012180493, -0.208491208, -0.088297825), tolerance = 1e-7)
+})
+
+test_that("symmetricRoot does not depend on the eigenvectors that eigen() returns", {
+  ## In another order of the parameters, eigen() returns eigenvectors with
+  ## other signs. The square root is the same matrix, in the other order.
+  sigma <- 0.04 * 0.5^abs(outer(1:15, 1:15, "-"))
+  ord <- c(7, 3, 15, 1, 9, 12, 5, 2, 14, 8, 4, 11, 6, 13, 10)
+  expect_equal(symmetricRoot(sigma[ord, ord]), symmetricRoot(sigma)[ord, ord], tolerance = 1e-12)
+
+  ## Equal eigenvalues: every rotation of the eigenvectors is valid
+  expect_equal(symmetricRoot(diag(4) * 9), diag(4) * 3)
+})
+
+test_that("symmetricRoot reproduces singular and badly scaled covariance matrices", {
+  ## Five samples of eight parameters give a covariance matrix of rank four,
+  ## as a small bootstrap of a FREM model does. chol() stops for the matrix.
+  set.seed(1)
+  scales <- 10^(-4:3)
+  sigma <- cov(matrix(rnorm(40), 5) * rep(scales, each = 5))
+  expect_error(chol(sigma))
+  root <- symmetricRoot(sigma)
+  sds <- sqrt(diag(sigma))
+  expect_equal(crossprod(root) / tcrossprod(sds), sigma / tcrossprod(sds), tolerance = 1e-10)
+
+  ## A parameter without variance
+  sigma <- diag(c(4, 0, 1))
+  expect_equal(symmetricRoot(sigma), diag(c(2, 0, 1)))
+})
+
+test_that("mvrnorm_vector stops for a matrix that is not a covariance matrix", {
+  expect_error(
+    mvrnorm_vector(c(0, 0), matrix(c(1, 2, 2, 1), 2)),
+    "not positive semi-definite"
+  )
+  expect_error(mvrnorm_vector(c(0, 0, 0), diag(2)), "3 parameters")
+})
+
+test_that("mvrnorm_vector keeps the names of mu and the fixed parameters", {
+  mu <- c(a = 1, b = 5, c = 3)
+  sigma <- diag(c(1, 0, 1))
+  dimnames(sigma) <- list(c("x", "y", "z"), c("x", "y", "z"))
+  one <- mvrnorm_vector(mu, sigma, fixed_mu = c(FALSE, TRUE, FALSE), dSeed = 1)
+  expect_named(one, c("a", "b", "c"))
+  expect_identical(one[["b"]], 5)
+  many <- mvrnorm_vector(mu, sigma, fixed_mu = c(FALSE, TRUE, FALSE), dSeed = 1, iSampleIndex = 3)
+  expect_null(dimnames(many))
+  expect_identical(many[, 2], rep(5, 3))
+
+  ## One parameter left when the others are fixed
+  expect_identical(dim(mvrnorm_vector(mu, sigma, fixed_mu = c(FALSE, TRUE, TRUE), iSampleIndex = 3)), c(3L, 3L))
+})
