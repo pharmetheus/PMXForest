@@ -10,7 +10,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">PMXForest</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,13 @@
       
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.0" id="pmxforest-1-5-0">PMXForest 1.5.0<a class="anchor" aria-label="anchor" href="#pmxforest-1-5-0"></a></h2>
+<div class="section level3">
+<h3 id="changes-to-existing-behaviour-1-5-0">Changes to existing behaviour<a class="anchor" aria-label="anchor" href="#changes-to-existing-behaviour-1-5-0"></a></h3>
+<ul><li>
+<strong>Samples drawn by <code><a href="../reference/getSamples.html">getSamples()</a></code> with a given seed change once.</strong> Until now, samples drawn with the same seed could differ between machines and versions of R. The samples are now the same, up to rounding, wherever the random number generator is the same. A Forest plot made again with a seed used in PMXForest 1.4.4 or earlier will differ slightly, but the distribution of the samples is the same as before. The change applies only to a <code>.cov</code> file, and to a bootstrap file or a data frame when <code>n</code> is given.</li></ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.4.4" id="pmxforest-1-4-4">PMXForest 1.4.4<a class="anchor" aria-label="anchor" href="#pmxforest-1-4-4"></a></h2>
 <div class="section level3">
