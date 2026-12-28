@@ -92,11 +92,26 @@ run31Omega <- function() {
 }
 
 test_that("every OMEGA sampled from a .cov file is positive definite", {
+  ## run22-3 with the covariance matrix divided by 100. The block then has a
+  ## relative standard error of 78%, below the limit.
+  covFile <- tempfile(fileext = ".cov")
+  sigma <- read.table(simVal("run22-3.cov"), header = TRUE, skip = 1, check.names = FALSE)
+  sigma[-1] <- sigma[-1] / 100
+  writeLines("TABLE NO.     1", covFile)
+  suppressWarnings(write.table(sigma, covFile, append = TRUE, row.names = FALSE, quote = FALSE))
+
   set.seed(1)
-  samples <- suppressWarnings(getSamples(simVal("run22-3.cov"), extFile = simVal("run22-3.ext"), n = 50))
+  expect_warning(samples <- getSamples(covFile, extFile = simVal("run22-3.ext"), n = 50), NA)
   expect_equal(nrow(samples), 51)
-  expect_true(all(is.finite(as.matrix(samples))))
   expect_gt(min(smallestEigenvalue(samples)), 0)
+
+  ## Normal draws from the same matrix are not all positive definite
+  sigma <- data.matrix(sigma[-1])
+  mu <- unlist(samples[1, names(samples) != "OBJ"])
+  set.seed(1)
+  draws <- mvrnorm_vector(mu, sigma, iSampleIndex = 50, fixed_mu = apply(sigma, 2, function(x) all(x == 0)))
+  colnames(draws) <- names(mu)
+  expect_lt(min(smallestEigenvalue(draws)), 0)
 })
 
 test_that("every OMEGA sampled from a bootstrap file is positive definite", {
@@ -265,35 +280,28 @@ test_that("SIGMA is treated as OMEGA", {
   expect_gt(min(smallestEigenvalue(samples, "SIGMA")), 0)
 })
 
-test_that("an estimate that is singular through rounding gives valid samples", {
+test_that("an estimate that is singular through rounding is too uncertain for the log scale", {
   singular <- matrix(c(0.1, 0.1, 0.1, 0.0999999999), 2)
   expect_lt(min(eigen(singular)$values), 0)
-  samples <- suppressWarnings(drawFrom(rowsWith(lower(singular), sigmaOf(block[1:2, 1:2], 100)), n = 50))
-  expect_true(all(is.finite(samples)))
-  expect_gt(min(smallestEigenvalue(samples)), 0)
+  rows <- rowsWith(lower(singular), sigmaOf(block[1:2, 1:2], 100))
+  expect_warning(samples <- drawFrom(rows, n = 50), "OMEGA(1,1) to OMEGA(2,2)", fixed = TRUE)
+  expect_equal(samples, normalDraws(rows, n = 50, seed = 1))
 })
 
-test_that("a block with too much uncertainty gives valid samples and a warning that names it", {
+test_that("a block with too much uncertainty is left as drawn, with a warning that names it", {
   set.seed(1)
   expect_warning(
     samples <- getSamples(simVal("run22-3.cov"), extFile = simVal("run22-3.ext"), n = 50),
     "OMEGA(3,3) to OMEGA(17,17)",
     fixed = TRUE
   )
-  ## Variances above the estimate are the normal draws
   sigma <- data.matrix(read.table(simVal("run22-3.cov"), header = TRUE, skip = 1)[, -1])
   mu <- unlist(samples[1, names(samples) != "OBJ"])
   set.seed(1)
   draws <- mvrnorm_vector(mu, sigma, iSampleIndex = 50, fixed_mu = apply(sigma, 2, function(x) all(x == 0)))
-  k <- which(names(mu) == "OMEGA.3.3.")
-  above <- draws[, k] > mu[k]
-  expect_true(any(above) && any(!above))
-  expect_equal(samples[-1, k][above], draws[above, k])
-  expect_true(all(samples[-1, k][!above] < mu[k]))
-
-  ## The variant for such a block is close to the draw for a small deviation
-  deviation <- 1e-6 * matrix(c(3, 2, -1, 2, -4, 1, -1, 1, 2), 3)
-  expect_equal(linearMatrix(deviation, block) - block, deviation, tolerance = 1e-3)
+  inBlock <- grep("^OMEGA\\.([3-9]|1[0-9])\\.([3-9]|1[0-9])\\.$", names(mu))
+  expect_length(inBlock, 15 * 16 / 2)
+  expect_equal(unname(as.matrix(samples[-1, inBlock])), unname(draws[, inBlock]))
 
   ## A single variance with an RSE of 90% is below the limit, of 110% above it
   one <- function(rse) rowsWith(c(THETA1 = 1, OMEGA.1.1. = 0.1), diag(c(0.1, 0.1 * rse)^2))
@@ -302,6 +310,16 @@ test_that("a block with too much uncertainty gives valid samples and a warning t
   expect_warning(getSamples(simVal("run7.cov"), extFile = simVal("run7.ext"), n = 5), NA)
   bsFile <- simVal("bs22-3.dir", "raw_results_run22-3bs.csv")
   expect_warning(getSamples(bsFile, extFile = simVal("run22-3.ext"), n = 5), NA)
+})
+
+test_that("a block with too much uncertainty does not affect the other blocks", {
+  mu <- c(OMEGA.1.1. = 0.1, OMEGA.2.1. = 0, OMEGA.2.2. = 0.3)
+  rows <- rowsWith(mu, diag(c(0.2, 0, 0.1)^2))
+  expect_warning(samples <- drawFrom(rows, n = 100), "OMEGA(1,1) (200%).", fixed = TRUE)
+  draws <- normalDraws(rows, n = 100, seed = 1)
+  expect_lt(min(draws[, "OMEGA.1.1."]), 0)
+  expect_equal(samples[, "OMEGA.1.1."], draws[, "OMEGA.1.1."])
+  expect_equal(samples[, "OMEGA.2.2."], 0.3 * exp(draws[, "OMEGA.2.2."] / 0.3 - 1))
 })
 
 test_that("a variance estimated as 0 leaves the block as drawn, with a warning", {

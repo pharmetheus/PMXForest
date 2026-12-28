@@ -4,7 +4,8 @@
 #' not positive definite, or close to singular. The deviation of each draw from
 #' the estimate is therefore taken as a step on the scale of the logarithm of
 #' the matrix (see `drawValidMatrix()`). For a single variance the result is a
-#' log-normal draw. The other parameters are returned as drawn.
+#' log-normal draw. The other parameters are returned as drawn, and so is a block
+#' that is too uncertain for the logarithmic scale (see `maxBlockRSE`).
 #'
 #' @param samples A matrix or data frame with one normal draw per row and one
 #'   parameter per column.
@@ -35,9 +36,9 @@ makeOmegaValid <- function(samples, mu, sigma, parameters = names(samples)) {
 
       root <- matrixRoot(estimate)
       rse <- blockRSE(root, sigma, id)
-      linear <- rse > maxBlockRSE
-      if (linear) {
+      if (rse > maxBlockRSE) {
         tooUncertain <- c(tooUncertain, sprintf("%s (%s%%)", blockLabel(matrixName, eta), signif(100 * rse, 3)))
+        next
       }
 
       ## Elements without variance, such as the zeros of a band matrix
@@ -45,7 +46,7 @@ makeOmegaValid <- function(samples, mu, sigma, parameters = names(samples)) {
       free <- lower.tri(id, diag = TRUE) & !fixed
       for (i in seq_len(nrow(draws))) {
         drawn <- matrix(draws[i, id], nrow = length(eta))
-        draws[i, id[free]] <- drawValidMatrix(drawn, estimate, root, fixed, linear)[free]
+        draws[i, id[free]] <- drawValidMatrix(drawn, estimate, root, fixed)[free]
       }
     }
   }
@@ -53,8 +54,8 @@ makeOmegaValid <- function(samples, mu, sigma, parameters = names(samples)) {
   if (length(tooUncertain) > 0) {
     warning("The covariance matrix gives these parameters a relative standard error of more than ",
       100 * maxBlockRSE, "%, for a block expressed as that of one variance: ",
-      paste(tooUncertain, collapse = ", "), ". The samples of these parameters are valid covariance matrices, ",
-      "but describe the uncertainty only roughly. Check the covariance step, or use a bootstrap or SIR.",
+      paste(tooUncertain, collapse = ", "), ". The samples of these parameters are normal draws, and may be ",
+      "invalid covariance matrices. Check the covariance step, or use a bootstrap or SIR.",
       call. = FALSE
     )
   }
@@ -70,8 +71,8 @@ makeOmegaValid <- function(samples, mu, sigma, parameters = names(samples)) {
   return(samples)
 }
 
-## The limit for blockRSE() above which the logarithmic scale is not used: a few
-## standard errors would then be a factor of 100 or more.
+## The limit for blockRSE() above which a block is left as drawn. On the
+## logarithmic scale, a few standard errors would be a factor of 100 or more.
 maxBlockRSE <- 1
 
 #' The columns of the elements of OMEGA or SIGMA
@@ -183,17 +184,12 @@ blockRSE <- function(root, sigma, id) {
 #' @param estimate The mean of the draws.
 #' @param root The root of `estimate` from `matrixRoot()`.
 #' @param fixed A logical matrix, TRUE for the elements that keep their value.
-#' @param linear Use `linearMatrix()` instead, for a block that is too
-#'   uncertain for the exponential.
 #' @return A matrix.
 #' @noRd
-drawValidMatrix <- function(drawn, estimate, root, fixed, linear) {
-  deviation <- drawn - estimate
-  if (linear) {
-    valid <- linearMatrix(deviation, estimate)
-  } else {
-    valid <- spectralStep(deviation, root, exp)
-  }
+drawValidMatrix <- function(drawn, estimate, root, fixed) {
+  relative <- root$inverse %*% (drawn - estimate) %*% t(root$inverse)
+  e <- eigen((relative + t(relative)) / 2, symmetric = TRUE)
+  valid <- tcrossprod(root$root %*% e$vectors %*% diag(exp(e$values / 2), nrow = length(e$values)))
   if (!any(fixed)) {
     return(valid)
   }
@@ -207,38 +203,4 @@ drawValidMatrix <- function(drawn, estimate, root, fixed, linear) {
     if (min(eigen(valid, symmetric = TRUE, only.values = TRUE)$values) > 0) break
   }
   return(valid)
-}
-
-#' Apply a function to a deviation on the scale of the estimate
-#'
-#' @param deviation A symmetric matrix D.
-#' @param root The root C from `matrixRoot()`.
-#' @param f The function for the eigenvalues of C^-1 D C'^-1.
-#' @return C f(C^-1 D C'^-1) C'.
-#' @noRd
-spectralStep <- function(deviation, root, f) {
-  relative <- root$inverse %*% deviation %*% t(root$inverse)
-  e <- eigen((relative + t(relative)) / 2, symmetric = TRUE)
-  return(tcrossprod(root$root %*% e$vectors %*% diag(sqrt(f(e$values)), nrow = length(e$values))))
-}
-
-## 1 + x for x > 0 and 1 / (1 - x) below: always positive, and the same as the
-## exponential for a small x, but without the exponential growth
-linearFactor <- function(x) ifelse(x > 0, 1 + x, 1 / (1 + abs(x)))
-
-#' A valid covariance matrix from a draw that is far from the estimate
-#'
-#' The variances are set after the correlations, so that a variance above the
-#' estimate is the one that was drawn, whatever the covariances are.
-#'
-#' @param deviation The draw minus the estimate.
-#' @param estimate The estimate.
-#' @return A matrix.
-#' @noRd
-linearMatrix <- function(deviation, estimate) {
-  scale <- tcrossprod(sqrt(diag(estimate)))
-  valid <- spectralStep(deviation / scale, matrixRoot(estimate / scale), linearFactor)
-
-  variance <- diag(estimate) * linearFactor(diag(deviation) / diag(estimate))
-  return(valid * tcrossprod(sqrt(variance / diag(valid))))
 }
