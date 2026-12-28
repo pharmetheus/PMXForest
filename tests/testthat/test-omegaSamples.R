@@ -231,8 +231,9 @@ test_that("a block is not affected by the other blocks", {
   expect_gt(min(smallestEigenvalue(samples)), 0)
 })
 
-test_that("repeated blocks (SAME) stay equal", {
-  ## Two blocks of 2 x 2 with one set of estimates, as IOV over two occasions
+test_that("two blocks with equal estimates and constructed, equal covariances stay equal", {
+  ## As IOV over two occasions with SAME. That NONMEM writes the covariances of
+  ## repeated blocks to the .cov file in this form has not been checked.
   one <- block[1:2, 1:2]
   mu <- lower(kronecker(diag(2), one))
   same <- rbind(diag(3), diag(3))

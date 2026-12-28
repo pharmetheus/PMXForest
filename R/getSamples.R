@@ -68,8 +68,7 @@
 #'
 #'   Otherwise, deviations from the estimate are applied on the matrix
 #'   logarithm scale, so an OMEGA without covariances (a 1 x 1 block) has a
-#'   log-normal distribution. Zeros and fixed values are never changed, and
-#'   repeated blocks (SAME) stay equal.
+#'   log-normal distribution. Zeros and fixed values are never changed.
 #'
 #'   **Blocks with a large uncertainty:** The uncertainty of a block,
 #'   covariances included, is summarised as one number on the RSE scale. For a
