@@ -153,8 +153,9 @@ wrote. No `$TABLE` is bundled here, so it is not shown; see the
 # 3. Sample the parameter uncertainty
 
 `getSamples()` reads the `.ext` file for the final estimates and the `.cov` file
-for the covariance matrix, then draws `n` parameter vectors from the implied
-multivariate normal distribution.
+for the covariance matrix of the estimates, then draws `n` parameter vectors.
+The THETAs are drawn from a multivariate normal distribution, and OMEGA and
+SIGMA are drawn so that each sample is a valid covariance matrix.
 
 ```{r}
 extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")

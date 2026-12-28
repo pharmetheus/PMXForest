@@ -84,7 +84,7 @@ PMXForest 1.6.0, and can be invalid:
 \code{OMEGA(2,1)})
 \item a block with a variance estimated as 0 that has a standard error (with
 a warning)
-\item a block with a large uncertainty (with a warning)
+\item a block with an RSE above 100\% (with a warning)
 }
 
 Otherwise, deviations from the estimate are applied on the matrix
@@ -92,11 +92,21 @@ logarithm scale, so an OMEGA without covariances (a 1 x 1 block) has a
 log-normal distribution. Zeros and fixed values are never changed.
 
 \strong{Blocks with a large uncertainty:} The uncertainty of a block,
-covariances included, is summarised as one number on the RSE scale. For a
-1 x 1 block, the number is the RSE. The limit is 100\%. Above the limit,
-only that block is drawn from a normal distribution, with the number and
-the parameters named in a warning. The usual reason is a problem in the
-covariance step. Check the step, or use the parameter vectors of a
+covariances included, is summarised as one number, the RSE of the block.
+For a 1 x 1 block, the number is the RSE of the variance. A warning is
+given in two cases, with the block and the RSE named:
+\itemize{
+\item \strong{RSE above 100\%:} Only that block is drawn from a normal
+distribution. The usual reason is a problem in the covariance step.
+Check that step first.
+\item \strong{RSE above 50\% and up to 100\%, block with covariances:} The samples
+are valid covariance matrices, but the variances are likely to be too
+high compared with the estimates. The effect is larger for larger
+blocks. FREM coefficients calculated from the samples are much less
+affected.
+}
+
+In both cases, the recommended alternative is the parameter vectors of a
 bootstrap or SIR as they are, without \code{n}.
 
 \strong{Failed bootstrap runs:} Rows of a bootstrap raw_results file with an

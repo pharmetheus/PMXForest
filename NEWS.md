@@ -10,7 +10,9 @@
   bootstrap file or a data frame are affected only when `n`, the number of
   samples, is given. The THETA samples are the same as in PMXForest 1.5.0. An
   OMEGA or SIGMA block with an RSE of more than 100% is still drawn from a
-  normal distribution, and a warning is then given.
+  normal distribution, and a warning is then given. A warning is given for a
+  block with covariances and an RSE of 50% to 100%, because the sampled
+  variances are likely too high.
 
 # PMXForest 1.5.0
 

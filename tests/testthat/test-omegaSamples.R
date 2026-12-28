@@ -77,6 +77,16 @@ drawFrom <- function(rows, n, seed = 1) {
   return(as.matrix(samples[names(samples) != "OBJ"]))
 }
 
+## The messages of the warnings
+warningsOf <- function(expr) {
+  messages <- character()
+  withCallingHandlers(expr, warning = function(w) {
+    messages <<- c(messages, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  return(messages)
+}
+
 block <- matrix(c(0.1, 0.05, 0.02, 0.05, 0.2, 0.08, 0.02, 0.08, 0.15), 3)
 
 ## OMEGA(3,3) to OMEGA(23,23) of run31, the FREM example of PMXFrem: 3
@@ -101,7 +111,7 @@ test_that("every OMEGA sampled from a .cov file is positive definite", {
   suppressWarnings(write.table(sigma, covFile, append = TRUE, row.names = FALSE, quote = FALSE))
 
   set.seed(1)
-  expect_warning(samples <- getSamples(covFile, extFile = simVal("run22-3.ext"), n = 50), NA)
+  samples <- suppressWarnings(getSamples(covFile, extFile = simVal("run22-3.ext"), n = 50))
   expect_equal(nrow(samples), 51)
   expect_gt(min(smallestEigenvalue(samples)), 0)
 
@@ -128,7 +138,7 @@ test_that("every OMEGA sampled from a bootstrap file is positive definite", {
   write.csv(raw, file.path(dir, "raw_results.csv"), row.names = FALSE)
 
   set.seed(1)
-  samples <- getSamples(file.path(dir, "raw_results.csv"), extFile = simVal("run22-3.ext"), n = 50)
+  samples <- suppressWarnings(getSamples(file.path(dir, "raw_results.csv"), extFile = simVal("run22-3.ext"), n = 50))
   expect_equal(nrow(samples), 51)
   expect_gt(min(smallestEigenvalue(samples)), 0)
   ext <- getExt(simVal("run22-3.ext"))
@@ -258,13 +268,13 @@ test_that("the zeros of a band matrix stay zero", {
 test_that("a covariance that is constant, or 0 on average, belongs to the block", {
   variances <- diag(c(0.03, 0, 0.06)^2)
   rows <- rowsWith(c(OMEGA.1.1. = 0.1, OMEGA.2.1. = 0.1, OMEGA.2.2. = 0.2), variances)
-  expect_warning(samples <- drawFrom(rows, n = 300), NA)
+  samples <- suppressWarnings(drawFrom(rows, n = 300)) # an RSE above 50%
   expect_equal(samples[, "OMEGA.2.1."], rep(0.1, 300))
   expect_gt(min(smallestEigenvalue(samples)), 0)
 
   rows <- expand.grid(OMEGA.1.1. = c(0.05, 0.15), OMEGA.2.1. = c(-0.08, 0.08), OMEGA.2.2. = c(0.15, 0.25))
   expect_identical(mean(rows$OMEGA.2.1.), 0)
-  expect_warning(samples <- drawFrom(rows, n = 300), NA)
+  samples <- suppressWarnings(drawFrom(rows, n = 300)) # an RSE above 50%
   expect_gt(sd(samples[, "OMEGA.2.1."]), 0.02)
   expect_gt(min(smallestEigenvalue(samples)), 0)
 })
@@ -277,7 +287,8 @@ test_that("OMEGA and SIGMA fixed to 0 stay 0 without a warning", {
 
 test_that("SIGMA is treated as OMEGA", {
   mu <- lower(block[1:2, 1:2], "SIGMA")
-  samples <- drawFrom(rowsWith(mu, sigmaOf(block[1:2, 1:2], 5)), n = 200)
+  rows <- rowsWith(mu, sigmaOf(block[1:2, 1:2], 5))
+  expect_warning(samples <- drawFrom(rows, n = 200), "SIGMA(1,1) to SIGMA(2,2)", fixed = TRUE)
   expect_gt(min(smallestEigenvalue(samples, "SIGMA")), 0)
 })
 
@@ -315,6 +326,38 @@ test_that("a block with too much uncertainty is left as drawn, with a warning th
   expect_warning(getSamples(simVal("run7.cov"), extFile = simVal("run7.ext"), n = 5), NA)
   bsFile <- simVal("bs22-3.dir", "raw_results_run22-3bs.csv")
   expect_warning(getSamples(bsFile, extFile = simVal("run22-3.ext"), n = 5), NA)
+})
+
+test_that("a block with a relative standard error of 50% to 100% gives a warning that names it", {
+  run31 <- run31Omega()
+  scaled <- function(n) rowsWith(run31$mu, run31$sigma * 760 / n)
+  expect_length(warningsOf(drawFrom(scaled(760), n = 5)), 0)
+  expect_length(warningsOf(drawFrom(scaled(200), n = 5)), 0)
+
+  high <- warningsOf(samples <- drawFrom(scaled(56), n = 20))
+  expect_length(high, 1)
+  expect_match(high, "OMEGA(1,1) to OMEGA(21,21) (60", fixed = TRUE)
+  expect_match(high, "variances are likely to be too high", fixed = TRUE)
+  expect_match(high, "bootstrap or SIR as they are (n = NULL)", fixed = TRUE)
+
+  ## The samples are drawn on the scale of the logarithm, as without a warning
+  draws <- normalDraws(scaled(56), n = 20, seed = 1)
+  estimate <- fullMatrix(colMeans(scaled(56)))
+  root <- t(chol(estimate))
+  onLogScale <- apply(draws, 1, function(draw) {
+    e <- eigen(solve(root, t(solve(root, fullMatrix(draw) - estimate))), symmetric = TRUE)
+    lower(root %*% e$vectors %*% diag(exp(e$values)) %*% t(root %*% e$vectors))
+  })
+  expect_equal(unname(samples), unname(t(onLogScale)))
+
+  ## Not for a single variance, whose samples have the estimate as median
+  one <- rowsWith(c(THETA1 = 1, OMEGA.1.1. = 0.1), diag(c(0.1, 0.06)^2))
+  expect_length(warningsOf(drawFrom(one, n = 5)), 0)
+
+  ## A block above 100% gets the warning about normal draws only
+  tooHigh <- warningsOf(getSamples(simVal("run22-3.cov"), extFile = simVal("run22-3.ext"), n = 5))
+  expect_length(tooHigh, 1)
+  expect_match(tooHigh, "normal draws")
 })
 
 test_that("a block with too much uncertainty does not affect the other blocks", {

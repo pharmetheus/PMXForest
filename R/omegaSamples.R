@@ -23,7 +23,7 @@ makeOmegaValid <- function(samples, mu, sigma, parameters = names(samples)) {
   mu <- c(as.numeric(mu), 0)
   sigma <- rbind(cbind(as.matrix(sigma), 0), 0)
 
-  tooUncertain <- notOnLogScale <- character()
+  tooUncertain <- highVariances <- notOnLogScale <- character()
   for (matrixName in c("OMEGA", "SIGMA")) {
     pos <- matrixPositions(parameters, matrixName, missing = p + 1)
     for (eta in matrixBlocks(pos, mu, diag(sigma))) {
@@ -36,9 +36,13 @@ makeOmegaValid <- function(samples, mu, sigma, parameters = names(samples)) {
 
       root <- matrixRoot(estimate)
       rse <- blockRSE(root, sigma, id)
+      label <- sprintf("%s (%s%%)", blockLabel(matrixName, eta), signif(100 * rse, 3))
       if (rse > maxBlockRSE) {
-        tooUncertain <- c(tooUncertain, sprintf("%s (%s%%)", blockLabel(matrixName, eta), signif(100 * rse, 3)))
+        tooUncertain <- c(tooUncertain, label)
         next
+      }
+      if (rse > highBlockRSE && length(eta) > 1) {
+        highVariances <- c(highVariances, label)
       }
 
       ## Elements without variance, such as the zeros of a band matrix
@@ -59,6 +63,14 @@ makeOmegaValid <- function(samples, mu, sigma, parameters = names(samples)) {
       call. = FALSE
     )
   }
+  if (length(highVariances) > 0) {
+    warning("The sampled variances are likely to be too high for these parameters, with a relative standard error ",
+      "above ", 100 * highBlockRSE, "% (a block is expressed as one variance): ", paste(highVariances, collapse = ", "),
+      ". FREM coefficients calculated from the samples are much less affected. Consider the parameter vectors of a ",
+      "bootstrap or SIR as they are (n = NULL).",
+      call. = FALSE
+    )
+  }
   if (length(notOnLogScale) > 0) {
     warning("The estimate of a variance is not positive, although it has a standard error: ",
       paste(notOnLogScale, collapse = ", "), ". The samples of the block it belongs to are normal draws, ",
@@ -74,6 +86,12 @@ makeOmegaValid <- function(samples, mu, sigma, parameters = names(samples)) {
 ## The limit for blockRSE() above which a block is left as drawn. On the
 ## logarithmic scale, a few standard errors would be a factor of 100 or more.
 maxBlockRSE <- 1
+
+## The limit for blockRSE() above which the variances of a block with more than
+## one row are too high on the logarithmic scale. In the FREM example run31 of
+## PMXFrem, the largest median of a sampled variance is about 1.7 times the
+## estimate at the limit. The median of a single variance is the estimate.
+highBlockRSE <- 0.5
 
 #' The columns of the elements of OMEGA or SIGMA
 #'
