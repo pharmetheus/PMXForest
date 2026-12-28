@@ -490,7 +490,9 @@ are from normally distributed:
 When samples are drawn from the covariance matrix of the estimates, only the
 THETAs are multivariate normal. OMEGA and SIGMA are drawn so that each sampled
 OMEGA or SIGMA is itself a valid matrix of variances and covariances, and an
-OMEGA without covariances has a log-normal distribution.
+OMEGA without covariances has a log-normal distribution. A block
+with an RSE of more than 100% is an exception: the block is drawn from a normal
+distribution, with a warning.
 
 Sampling from the covariance matrix or from a small bootstrap produces symmetric
 intervals. A full bootstrap or SIR file lets the interval be asymmetric.

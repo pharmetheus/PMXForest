@@ -3,14 +3,14 @@
 ## Changes to existing behaviour
 
 * **OMEGA and SIGMA samples drawn by `getSamples()` with a given seed change
-  once.** Each sampled OMEGA and SIGMA is now a valid covariance matrix. Until
-  now, a sampled variance could be negative, and in small studies the RSEs of
-  FREM covariate coefficients could be several times too large. Samples from a
-  `.cov` file are always affected. Samples from a bootstrap file or a data frame
-  are affected only when `n`, the number of samples, is given. The THETA samples
-  are the same as in PMXForest 1.5.0. A warning is now given when the
-  uncertainty of an OMEGA or SIGMA block is so large that the samples are only a
-  rough description.
+  once.** The samples are now valid covariance matrices, unless the uncertainty
+  is very large. Until now, a sampled variance could be negative, and in small
+  studies the RSEs of FREM covariate coefficients could be several times too
+  large. Samples from a `.cov` file are always affected. Samples from a
+  bootstrap file or a data frame are affected only when `n`, the number of
+  samples, is given. The THETA samples are the same as in PMXForest 1.5.0. An
+  OMEGA or SIGMA block with an RSE of more than 100% is still drawn from a
+  normal distribution, and a warning is then given.
 
 # PMXForest 1.5.0
 

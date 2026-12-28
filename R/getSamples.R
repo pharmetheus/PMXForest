@@ -57,25 +57,26 @@
 #'   frame with one parameter vector per row, the matrix is computed from the
 #'   rows when `n` is given. Without `n`, the rows are returned as they are.
 #'   Each OMEGA and SIGMA drawn from the matrix is a valid covariance matrix,
-#'   with two exceptions. In both, samples are normal draws, as before
+#'   with three exceptions. In all three, samples are normal draws, as before
 #'   PMXForest 1.6.0, and can be invalid:
 #'
 #'   * columns of a data frame without NONMEM names (`OMEGA.2.1.` or
 #'     `OMEGA(2,1)`)
 #'   * a block with a variance estimated as 0 that has a standard error (with
 #'     a warning)
+#'   * a block with a large uncertainty (with a warning)
 #'
-#'   Deviations from the estimate are applied on the scale of the matrix
-#'   logarithm, so an OMEGA without covariances (a 1 x 1 block) has a
-#'   log-normal distribution. Zeros and fixed values stay as they are in every
-#'   sample, and repeated blocks (SAME) stay equal.
+#'   Otherwise, deviations from the estimate are applied on the matrix
+#'   logarithm scale, so an OMEGA without covariances (a 1 x 1 block) has a
+#'   log-normal distribution. Zeros and fixed values are never changed, and
+#'   repeated blocks (SAME) stay equal.
 #'
-#'   **OMEGAs and SIGMAs with a large uncertainty:** The uncertainty of a
-#'   block, covariances included, is summarised as one number on the RSE scale.
-#'   For a 1 x 1 block, the number is the RSE. Above 100%, a warning is given
-#'   with the number and the names of the parameters. The samples are then
-#'   valid but describe the uncertainty only roughly. The usual reason is a
-#'   problem in the covariance step. Check the step, or use a bootstrap or SIR.
+#'   **Blocks with a large uncertainty:** The uncertainty of a block,
+#'   covariances included, is summarised as one number on the RSE scale. For a
+#'   1 x 1 block, the number is the RSE. Above 100%, only that block is drawn
+#'   from a normal distribution, with the number and the parameters named in a
+#'   warning. The usual reason is a problem in the covariance step. Check the
+#'   step, or use a bootstrap or SIR.
 #'
 #'   **Failed bootstrap runs:** Rows of a bootstrap raw_results file with an
 #'   OFV of 0 or missing are failed runs and are not used. When more than half

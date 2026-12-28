@@ -261,9 +261,9 @@ test_that("a covariance that is constant, or 0 on average, belongs to the block"
   expect_equal(samples[, "OMEGA.2.1."], rep(0.1, 300))
   expect_gt(min(smallestEigenvalue(samples)), 0)
 
-  rows <- expand.grid(OMEGA.1.1. = c(0.05, 0.15), OMEGA.2.1. = c(-0.05, 0.05), OMEGA.2.2. = c(0.15, 0.25))
+  rows <- expand.grid(OMEGA.1.1. = c(0.05, 0.15), OMEGA.2.1. = c(-0.08, 0.08), OMEGA.2.2. = c(0.15, 0.25))
   expect_identical(mean(rows$OMEGA.2.1.), 0)
-  samples <- drawFrom(rows, n = 100)
+  expect_warning(samples <- drawFrom(rows, n = 300), NA)
   expect_gt(sd(samples[, "OMEGA.2.1."]), 0.02)
   expect_gt(min(smallestEigenvalue(samples)), 0)
 })
