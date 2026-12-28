@@ -52,10 +52,10 @@ makeOmegaValid <- function(samples, mu, sigma, parameters = names(samples)) {
   }
 
   if (length(tooUncertain) > 0) {
-    warning("The covariance matrix gives these parameters a relative standard error of more than ",
-      100 * maxBlockRSE, "%, for a block expressed as that of one variance: ",
-      paste(tooUncertain, collapse = ", "), ". The samples of these parameters are normal draws, and may be ",
-      "invalid covariance matrices. Check the covariance step, or use a bootstrap or SIR.",
+    warning("The covariance matrix is too uncertain for these parameters, with a relative standard error above ",
+      100 * maxBlockRSE, "% (a block is expressed as one variance): ", paste(tooUncertain, collapse = ", "),
+      ". The samples of these parameters are normal draws, and may be invalid covariance matrices. Check the ",
+      "covariance step, or use the parameter vectors of a bootstrap or SIR as they are (n = NULL).",
       call. = FALSE
     )
   }

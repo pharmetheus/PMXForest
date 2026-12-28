@@ -295,6 +295,7 @@ test_that("a block with too much uncertainty is left as drawn, with a warning th
     "OMEGA(3,3) to OMEGA(17,17)",
     fixed = TRUE
   )
+  ## The normal draws are the samples of PMXForest 1.5.0 with the same seed
   sigma <- data.matrix(read.table(simVal("run22-3.cov"), header = TRUE, skip = 1)[, -1])
   mu <- unlist(samples[1, names(samples) != "OBJ"])
   set.seed(1)
@@ -307,6 +308,9 @@ test_that("a block with too much uncertainty is left as drawn, with a warning th
   one <- function(rse) rowsWith(c(THETA1 = 1, OMEGA.1.1. = 0.1), diag(c(0.1, 0.1 * rse)^2))
   expect_warning(drawFrom(one(0.9), n = 5), NA)
   expect_warning(drawFrom(one(1.1), n = 5), "OMEGA(1,1) (110%)", fixed = TRUE)
+  expect_warning(drawFrom(one(1.1), n = 5), "bootstrap or SIR as they are (n = NULL)", fixed = TRUE)
+  run31 <- run31Omega()
+  expect_warning(drawFrom(rowsWith(run31$mu, run31$sigma), n = 5), NA)
   expect_warning(getSamples(simVal("run7.cov"), extFile = simVal("run7.ext"), n = 5), NA)
   bsFile <- simVal("bs22-3.dir", "raw_results_run22-3bs.csv")
   expect_warning(getSamples(bsFile, extFile = simVal("run22-3.ext"), n = 5), NA)

@@ -73,10 +73,11 @@
 #'
 #'   **Blocks with a large uncertainty:** The uncertainty of a block,
 #'   covariances included, is summarised as one number on the RSE scale. For a
-#'   1 x 1 block, the number is the RSE. Above 100%, only that block is drawn
-#'   from a normal distribution, with the number and the parameters named in a
-#'   warning. The usual reason is a problem in the covariance step. Check the
-#'   step, or use a bootstrap or SIR.
+#'   1 x 1 block, the number is the RSE. The limit is 100%. Above the limit,
+#'   only that block is drawn from a normal distribution, with the number and
+#'   the parameters named in a warning. The usual reason is a problem in the
+#'   covariance step. Check the step, or use the parameter vectors of a
+#'   bootstrap or SIR as they are, without `n`.
 #'
 #'   **Failed bootstrap runs:** Rows of a bootstrap raw_results file with an
 #'   OFV of 0 or missing are failed runs and are not used. When more than half
