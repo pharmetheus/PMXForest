@@ -300,7 +300,8 @@ test_that("a block with too much uncertainty gives valid samples and a warning t
   expect_warning(drawFrom(one(0.9), n = 5), NA)
   expect_warning(drawFrom(one(1.1), n = 5), "OMEGA(1,1) (110%)", fixed = TRUE)
   expect_warning(getSamples(simVal("run7.cov"), extFile = simVal("run7.ext"), n = 5), NA)
-  expect_warning(getSamples(simVal("bs22-3.dir", "raw_results_run22-3bs.csv"), extFile = simVal("run22-3.ext"), n = 5), NA)
+  bsFile <- simVal("bs22-3.dir", "raw_results_run22-3bs.csv")
+  expect_warning(getSamples(bsFile, extFile = simVal("run22-3.ext"), n = 5), NA)
 })
 
 test_that("a variance estimated as 0 leaves the block as drawn, with a warning", {

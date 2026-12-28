@@ -487,6 +487,10 @@ are from normally distributed:
 | Small bootstrap | draws from a multivariate normal with the covariance of the bootstrap | a bootstrap has too few runs for percentiles of its own, but enough to estimate a covariance |
 | SIR | the importance-resampled estimates | a PsN SIR run is available, for example where a bootstrap is too slow |
 
+In the draws from a covariance matrix, only the THETAs are multivariate normal.
+OMEGA and SIGMA are drawn so that each sample is a valid covariance matrix, with
+a log-normal distribution for a single variance.
+
 Sampling from the covariance matrix or from a small bootstrap produces symmetric
 intervals. A full bootstrap or SIR file lets the interval be asymmetric.
 

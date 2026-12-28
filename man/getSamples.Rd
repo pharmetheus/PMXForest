@@ -72,6 +72,24 @@ PMXForest 1.5.0 the samples could differ between machines. Samples drawn
 with an earlier version are not reproduced by later versions, also with the
 same seed.
 
+\strong{Sampled OMEGA and SIGMA:} When samples are drawn from a covariance
+matrix, each sampled OMEGA and SIGMA is a valid covariance matrix. The
+deviation of a draw from the estimate is applied on the scale of the
+matrix logarithm, so a single variance has a log-normal distribution.
+Zeros, fixed values and repeated blocks (SAME) are kept. In a data frame,
+the columns need the NONMEM names, \code{OMEGA.2.1.} or \code{OMEGA(2,1)}. Columns
+with other names are drawn from a normal distribution, and a sampled
+variance can be negative. When a variance is estimated as 0 but has a
+standard error, the block is drawn from a normal distribution. A warning
+is then given.
+
+\strong{OMEGAs and SIGMAs with a large uncertainty:} A warning with the names
+of the OMEGAs and SIGMAs is given when the uncertainty of a block
+corresponds to a relative standard error of more than 100\% for a single
+variance. The samples are still valid covariance matrices, but describe
+the uncertainty only roughly. The usual reason is a problem in the
+covariance step. Check the covariance step, or use a bootstrap or SIR.
+
 \strong{Failed bootstrap runs:} Rows of a bootstrap raw_results file with an
 OFV of 0 or missing are failed runs and are not used. When more than half
 of the rows are dropped this way, a warning gives the count, and when no
