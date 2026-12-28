@@ -967,9 +967,10 @@ are skipped silently, since `read.csv()` has already dealt with them.
 
 # 6. Parameter uncertainty: `dfParameters`
 
-`getSamples()` builds the sampled parameter vectors, from a `.cov` file (a
-multivariate normal draw around the estimates), a PsN bootstrap, a SIR
-`raw_results` file, or a data frame you supply.
+`getSamples()` builds the sampled parameter vectors, from a `.cov` file (draws
+around the estimates, multivariate normal for the THETAs and valid covariance
+matrices for OMEGA and SIGMA), a PsN bootstrap, a SIR `raw_results` file, or a
+data frame you supply.
 
 ```{r}
 dfSamples <- getSamples(

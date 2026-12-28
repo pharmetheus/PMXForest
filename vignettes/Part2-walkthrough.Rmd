@@ -487,8 +487,17 @@ are from normally distributed:
 | Small bootstrap | draws from a multivariate normal with the covariance of the bootstrap | a bootstrap has too few runs for percentiles of its own, but enough to estimate a covariance |
 | SIR | the importance-resampled estimates | a PsN SIR run is available, for example where a bootstrap is too slow |
 
-Sampling from the covariance matrix or from a small bootstrap produces symmetric
-intervals. A full bootstrap or SIR file lets the interval be asymmetric.
+When samples are drawn from the covariance matrix of the estimates, only the
+THETAs are multivariate normal. OMEGA and SIGMA are drawn so that each sampled
+OMEGA or SIGMA is itself a valid matrix of variances and covariances, and an
+OMEGA without covariances has a log-normal distribution. A block with an RSE of
+more than 100% is an exception: the block is drawn from a normal distribution,
+with a warning.
+
+With draws from a covariance matrix or a small bootstrap, the interval of a
+THETA is symmetric. The interval of an OMEGA or SIGMA is in general asymmetric.
+With a full bootstrap or a SIR file, the interval of a THETA can also be
+asymmetric.
 
 # 5. Compute the parametric Forest plot data
 
