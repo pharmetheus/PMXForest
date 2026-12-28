@@ -164,6 +164,7 @@ getSamples <- function(input,
 
     dfSamples <- as.data.frame(mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixedmu))
     names(dfSamples) <- tmpnames
+    dfSamples <- makeOmegaValid(dfSamples, mu, sigma)
     dfSamples <- cbind(dfSamples, OBJ = 0)
 
     return(dfSamples)
@@ -200,6 +201,7 @@ getSamples <- function(input,
     # Draw n samples from cov matrix
     dfParameters <- as.data.frame(mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixedmu))
     names(dfParameters) <- strNames
+    dfParameters <- makeOmegaValid(dfParameters, mu, sigma)
     dfParameters <- cbind(dfParameters, OBJ = 0) # Add a dummy column with the OBJ to make it look more like a ext file
     dfParameters <- rbind(dfExtSub[, -1], dfParameters) # Add final parameters in the top row.
     return(dfParameters)
@@ -290,8 +292,12 @@ getSamples <- function(input,
       # Get the parameters which are fixed based on the covariance
       fixedmu <- fixedParameters(sigma)
 
+      ## The bootstrap samples with the columns, and names, of the .ext file
+      dfBootstrap <- addMissingColumns(dfParameters, dfExtSub, zerosindex)
+
       dfParameters <- as.data.frame(mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixedmu))
       dfParameters <- addMissingColumns(dfParameters, dfExtSub, zerosindex)
+      dfParameters <- makeOmegaValid(dfParameters, colMeans(dfBootstrap), cov(dfBootstrap))
       dfParameters <- cbind(dfParameters, OBJ = 0)
 
       dfParameters <- rbind(dfExtSub[, -1], dfParameters)
