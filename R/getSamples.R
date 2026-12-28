@@ -52,23 +52,30 @@
 #'   with an earlier version are not reproduced by later versions, also with the
 #'   same seed.
 #'
-#'   **Sampled OMEGA and SIGMA:** When samples are drawn from a covariance
-#'   matrix, each sampled OMEGA and SIGMA is a valid covariance matrix. The
-#'   deviation of a draw from the estimate is applied on the scale of the
-#'   matrix logarithm, so a single variance has a log-normal distribution.
-#'   Zeros, fixed values and repeated blocks (SAME) are kept. In a data frame,
-#'   the columns need the NONMEM names, `OMEGA.2.1.` or `OMEGA(2,1)`. Columns
-#'   with other names are drawn from a normal distribution, and a sampled
-#'   variance can be negative. When a variance is estimated as 0 but has a
-#'   standard error, the block is drawn from a normal distribution. A warning
-#'   is then given.
+#'   **Sampled OMEGA and SIGMA:** A `.cov` file contains the covariance matrix
+#'   of the estimates, which is sampled from. For a bootstrap file, or a data
+#'   frame with one parameter vector per row, the matrix is computed from the
+#'   rows when `n` is given. Without `n`, the rows are returned as they are.
+#'   Each OMEGA and SIGMA drawn from the matrix is a valid covariance matrix,
+#'   with two exceptions. In both, samples are normal draws, as before
+#'   PMXForest 1.6.0, and can be invalid:
 #'
-#'   **OMEGAs and SIGMAs with a large uncertainty:** A warning with the names
-#'   of the OMEGAs and SIGMAs is given when the uncertainty of a block
-#'   corresponds to a relative standard error of more than 100% for a single
-#'   variance. The samples are still valid covariance matrices, but describe
-#'   the uncertainty only roughly. The usual reason is a problem in the
-#'   covariance step. Check the covariance step, or use a bootstrap or SIR.
+#'   * columns of a data frame without NONMEM names (`OMEGA.2.1.` or
+#'     `OMEGA(2,1)`)
+#'   * a block with a variance estimated as 0 that has a standard error (with
+#'     a warning)
+#'
+#'   Deviations from the estimate are applied on the scale of the matrix
+#'   logarithm, so an OMEGA without covariances (a 1 x 1 block) has a
+#'   log-normal distribution. Zeros and fixed values stay as they are in every
+#'   sample, and repeated blocks (SAME) stay equal.
+#'
+#'   **OMEGAs and SIGMAs with a large uncertainty:** The uncertainty of a
+#'   block, covariances included, is summarised as one number on the RSE scale.
+#'   For a 1 x 1 block, the number is the RSE. Above 100%, a warning is given
+#'   with the number and the names of the parameters. The samples are then
+#'   valid but describe the uncertainty only roughly. The usual reason is a
+#'   problem in the covariance step. Check the step, or use a bootstrap or SIR.
 #'
 #'   **Failed bootstrap runs:** Rows of a bootstrap raw_results file with an
 #'   OFV of 0 or missing are failed runs and are not used. When more than half
