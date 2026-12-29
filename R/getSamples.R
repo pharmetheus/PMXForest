@@ -1,9 +1,14 @@
 #' Parameter vectors for the uncertainty in a Forest plot
 #'
 #' @description `getSamples()` returns parameter vectors that represent the
-#'   uncertainty of the estimates of a NONMEM model. [getForestDFSCM()]
-#'   evaluates the model for each vector, and the spread of the results is the
-#'   confidence interval.
+#'   uncertainty of the estimates of a NONMEM model. The output is given as the
+#'   argument `dfParameters` to [getForestDFSCM()] and [getForestDFemp()], and
+#'   to `getForestDFFREM()` in the package PMXFrem. These functions evaluate the
+#'   model for each vector, and the spread of the results is the confidence
+#'   interval.
+#'
+#'   The packages PhRame and PMXFrem also call `getSamples()` themselves, for
+#'   example for the uncertainty in parameter tables.
 #'
 #' @param input The path of a `.cov` file, the path of the `raw_results` `.csv`
 #'   file of a PsN bootstrap or SIR, or a data frame with one parameter vector
@@ -50,29 +55,23 @@
 #'
 #' @section Choice of input:
 #'   With `n`, new vectors are drawn from a covariance matrix, except for a SIR,
-#'   where `n` is ignored.
+#'   where `n` is ignored. Without `n`, the vectors in a bootstrap file, SIR
+#'   file or data frame are used as they are.
 #'
 #'   | Input | Call | Result |
 #'   |---|---|---|
 #'   | Covariance step | `getSamples(covFile, extFile, n = 200)` | Final estimates, 200 drawn vectors |
-#'   | Large bootstrap | `getSamples(bootFile, extFile)` | Final estimates, bootstrap estimates |
-#'   | Small bootstrap | `getSamples(bootFile, extFile, n = 200)` | Final estimates, 200 drawn vectors |
+#'   | Bootstrap, without `n` | `getSamples(bootFile, extFile)` | Final estimates, bootstrap estimates |
+#'   | Bootstrap, with `n` | `getSamples(bootFile, extFile, n = 200)` | Final estimates, 200 drawn vectors |
 #'   | SIR | `getSamples(sirFile, extFile)` | Final estimates, resampled vectors |
 #'   | Data frame | `getSamples(myVectors, n = 200)` | 200 drawn vectors |
 #'
-#'   * **Covariance step:** A `.cov` file fits when the covariance step
-#'     succeeded and the estimates are close to normally distributed.
-#'   * **Large bootstrap:** Do not give `n` when there are enough successful
-#'     runs for the percentiles of the interval.
-#'   * **Small bootstrap:** Give `n` when there are too few runs for
-#'     percentiles, but enough for a covariance matrix. The first row is still
-#'     the final estimates, but vectors are drawn around the mean of the
-#'     bootstrap estimates.
-#'   * **SIR:** The resampled vectors are used as they are.
+#'   When `n` is not given, at least 175 successful bootstrap runs are needed
+#'   for a 90% confidence interval (Jonsson and Nyberg, 2022), which is the
+#'   default in the Forest plot.
 #'
-#'   The default interval is from the 5th to the 95th percentile. With 100
-#'   bootstrap runs, only 5 runs are outside each limit. The examples have 175
-#'   runs (large) and 30 runs (small).
+#'   For a bootstrap with `n`, the vectors are drawn around the mean of the
+#'   bootstrap estimates, while the first row is still the final estimates.
 #'
 #'   Bootstrap runs without an OFV are left out. Bootstrap runs with an OFV are
 #'   kept, even after an unsuccessful minimization.
@@ -91,49 +90,59 @@
 #'   parameters) and in version 1.6.0 (OMEGA and SIGMA only). With the same
 #'   seed, you will therefore get other results than in earlier versions.
 #'
-#'   The distribution depends on the type of parameter and on the input:
+#'   The resampling depends on the type of parameter and on the input:
 #'
 #'   * THETAs are drawn from a multivariate normal distribution.
 #'   * OMEGA and SIGMA are drawn so that each one is a possible covariance
 #'     matrix (no negative variances). A variance without covariances is drawn
 #'     from a log-normal distribution.
-#'   * A normal distribution is used for an OMEGA or SIGMA with an RSE above
-#'     100%, or with a variance estimated as 0 that has a standard error.
-#'     Negative variances can then be drawn, and a warning is given.
+#'   * The sampling of OMEGA and SIGMA introduced in version 1.6.0 is not
+#'     applicable when the RSE is above 100%. An OMEGA or SIGMA above the limit
+#'     is sampled as in version 1.5.0, from a normal distribution, so negative
+#'     variances can be drawn. A warning is given.
+#'   * An OMEGA or SIGMA with a variance estimated as 0 that has a standard
+#'     error is drawn from a normal distribution, with a warning.
 #'   * When `input` is a data frame, OMEGA and SIGMA columns without the names
 #'     used by NONMEM are drawn from a normal distribution, like the THETAs,
 #'     without a warning.
+#'
+#'   The limit of 100% is a practical choice. The newer sampling gets worse
+#'   gradually as the RSE increases, and there is no exact value where it stops
+#'   working.
 #'
 #'   For details, see "Parameter uncertainty" in
 #'   `vignette("Part3-deep-dive-forest-plot-inputs", package = "PMXForest")`.
 #'
 #' @section Warnings and errors:
 #'   * Warning "The covariance matrix is too uncertain for these parameters
-#'     ...": The OMEGA or SIGMA named in the warning has an RSE above 100%, and
-#'     negative variances can be drawn. The usual reason is a problem in the
-#'     covariance step. Check the covariance step first. Otherwise, use a
-#'     bootstrap or SIR without `n`.
-#'   * Warning "The sampled variances are likely to be too high for these
-#'     parameters ...": An OMEGA or SIGMA with covariances has an RSE above 50%.
-#'     FREM coefficients are much less affected. If the variances matter, use a
-#'     bootstrap or SIR without `n`.
-#'   * Warning "The estimate of a variance is not positive, although it has a
-#'     standard error ...": Negative variances can be drawn for the OMEGA or
-#'     SIGMA named in the warning. Check the model output.
-#'   * Warning "Dropped k of N bootstrap samples ... with missing or non-finite
-#'     parameter values ...": Do nothing when a few runs are dropped. When many
-#'     are dropped, find out why the runs lack values. Without `n`, the runs are
-#'     kept.
+#'     ...": The OMEGA or SIGMA named in the warning has an RSE above 100%. FREM
+#'     results calculated from the sampled parameters should not be used. The
+#'     remedy is a better covariance step, a bootstrap or a SIR. THETAs are
+#'     sampled in the same way above and below the limit. Forest plots of FFEM
+#'     and scm models use only the THETAs, and are not affected.
+#'   * Warning "The sampled variances are likely to be too high ...": Variances
+#'     with covariances between them have an RSE above 50% and up to 100%. FREM
+#'     coefficients are much less affected.
+#'   * Warning "The estimate of a variance is not positive ...": Negative
+#'     variances can be drawn for the OMEGA or SIGMA named in the warning.
+#'   * Warning "Dropped k of N bootstrap samples ...": With `n`, runs with
+#'     missing values are left out of the mean and the covariance matrix.
+#'     Without `n`, the runs are kept.
 #'   * Warning "k of N rows in the file were dropped because the OFV is 0 or
-#'     missing ...": Check that the file is the `raw_results` file of a
-#'     bootstrap, and find out why the runs failed.
+#'     missing ...": More than half of the rows were dropped. Either many runs
+#'     failed, or the file is not the `raw_results` file of a bootstrap.
 #'   * Error "Critical Mismatch ...": NONMEM left out parameters from the `.cov`
 #'     file. Read the `.ext` file with [getExt()], remove the columns of the
 #'     parameters that are not in the `.cov` file, and give the data frame as
 #'     `extFile`.
 #'   * Error "... raw_results_structure does not exist and indexvec is not
-#'     provided": PsN writes this file next to the `raw_results` file. Copy both
-#'     files together, or give `indexvec`.
+#'     provided": This file from PsN must be in the same folder as the
+#'     `raw_results` file, unless `indexvec` is given.
+#'
+#' @references Jonsson EN, Nyberg J. A quantitative approach to the choice of
+#'   number of samples for percentile estimation in bootstrap and visual
+#'   predictive check analyses. CPT Pharmacometrics Syst Pharmacol.
+#'   2022;11(6):673-686. \doi{10.1002/psp4.12790}
 #'
 #' @seealso
 #'   `vignette("Part2-walkthrough", package = "PMXForest")` for how this fits the whole workflow.

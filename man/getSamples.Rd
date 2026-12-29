@@ -65,37 +65,35 @@ last example.
 }
 \description{
 \code{getSamples()} returns parameter vectors that represent the
-uncertainty of the estimates of a NONMEM model. \code{\link[=getForestDFSCM]{getForestDFSCM()}}
-evaluates the model for each vector, and the spread of the results is the
-confidence interval.
+uncertainty of the estimates of a NONMEM model. The output is given as the
+argument \code{dfParameters} to \code{\link[=getForestDFSCM]{getForestDFSCM()}} and \code{\link[=getForestDFemp]{getForestDFemp()}}, and
+to \code{getForestDFFREM()} in the package PMXFrem. These functions evaluate the
+model for each vector, and the spread of the results is the confidence
+interval.
+
+The packages PhRame and PMXFrem also call \code{getSamples()} themselves, for
+example for the uncertainty in parameter tables.
 }
 \section{Choice of input}{
 
 With \code{n}, new vectors are drawn from a covariance matrix, except for a SIR,
-where \code{n} is ignored.\tabular{lll}{
+where \code{n} is ignored. Without \code{n}, the vectors in a bootstrap file, SIR
+file or data frame are used as they are.\tabular{lll}{
    Input \tab Call \tab Result \cr
    Covariance step \tab \code{getSamples(covFile, extFile, n = 200)} \tab Final estimates, 200 drawn vectors \cr
-   Large bootstrap \tab \code{getSamples(bootFile, extFile)} \tab Final estimates, bootstrap estimates \cr
-   Small bootstrap \tab \code{getSamples(bootFile, extFile, n = 200)} \tab Final estimates, 200 drawn vectors \cr
+   Bootstrap, without \code{n} \tab \code{getSamples(bootFile, extFile)} \tab Final estimates, bootstrap estimates \cr
+   Bootstrap, with \code{n} \tab \code{getSamples(bootFile, extFile, n = 200)} \tab Final estimates, 200 drawn vectors \cr
    SIR \tab \code{getSamples(sirFile, extFile)} \tab Final estimates, resampled vectors \cr
    Data frame \tab \code{getSamples(myVectors, n = 200)} \tab 200 drawn vectors \cr
 }
 
-\itemize{
-\item \strong{Covariance step:} A \code{.cov} file fits when the covariance step
-succeeded and the estimates are close to normally distributed.
-\item \strong{Large bootstrap:} Do not give \code{n} when there are enough successful
-runs for the percentiles of the interval.
-\item \strong{Small bootstrap:} Give \code{n} when there are too few runs for
-percentiles, but enough for a covariance matrix. The first row is still
-the final estimates, but vectors are drawn around the mean of the
-bootstrap estimates.
-\item \strong{SIR:} The resampled vectors are used as they are.
-}
 
-The default interval is from the 5th to the 95th percentile. With 100
-bootstrap runs, only 5 runs are outside each limit. The examples have 175
-runs (large) and 30 runs (small).
+When \code{n} is not given, at least 175 successful bootstrap runs are needed
+for a 90\% confidence interval (Jonsson and Nyberg, 2022), which is the
+default in the Forest plot.
+
+For a bootstrap with \code{n}, the vectors are drawn around the mean of the
+bootstrap estimates, while the first row is still the final estimates.
 
 Bootstrap runs without an OFV are left out. Bootstrap runs with an OFV are
 kept, even after an unsuccessful minimization.
@@ -116,19 +114,26 @@ any computer. Note that the sampling was changed in version 1.5.0 (all
 parameters) and in version 1.6.0 (OMEGA and SIGMA only). With the same
 seed, you will therefore get other results than in earlier versions.
 
-The distribution depends on the type of parameter and on the input:
+The resampling depends on the type of parameter and on the input:
 \itemize{
 \item THETAs are drawn from a multivariate normal distribution.
 \item OMEGA and SIGMA are drawn so that each one is a possible covariance
 matrix (no negative variances). A variance without covariances is drawn
 from a log-normal distribution.
-\item A normal distribution is used for an OMEGA or SIGMA with an RSE above
-100\%, or with a variance estimated as 0 that has a standard error.
-Negative variances can then be drawn, and a warning is given.
+\item The sampling of OMEGA and SIGMA introduced in version 1.6.0 is not
+applicable when the RSE is above 100\%. An OMEGA or SIGMA above the limit
+is sampled as in version 1.5.0, from a normal distribution, so negative
+variances can be drawn. A warning is given.
+\item An OMEGA or SIGMA with a variance estimated as 0 that has a standard
+error is drawn from a normal distribution, with a warning.
 \item When \code{input} is a data frame, OMEGA and SIGMA columns without the names
 used by NONMEM are drawn from a normal distribution, like the THETAs,
 without a warning.
 }
+
+The limit of 100\% is a practical choice. The newer sampling gets worse
+gradually as the RSE increases, and there is no exact value where it stops
+working.
 
 For details, see "Parameter uncertainty" in
 \code{vignette("Part3-deep-dive-forest-plot-inputs", package = "PMXForest")}.
@@ -138,31 +143,29 @@ For details, see "Parameter uncertainty" in
 
 \itemize{
 \item Warning "The covariance matrix is too uncertain for these parameters
-...": The OMEGA or SIGMA named in the warning has an RSE above 100\%, and
-negative variances can be drawn. The usual reason is a problem in the
-covariance step. Check the covariance step first. Otherwise, use a
-bootstrap or SIR without \code{n}.
-\item Warning "The sampled variances are likely to be too high for these
-parameters ...": An OMEGA or SIGMA with covariances has an RSE above 50\%.
-FREM coefficients are much less affected. If the variances matter, use a
-bootstrap or SIR without \code{n}.
-\item Warning "The estimate of a variance is not positive, although it has a
-standard error ...": Negative variances can be drawn for the OMEGA or
-SIGMA named in the warning. Check the model output.
-\item Warning "Dropped k of N bootstrap samples ... with missing or non-finite
-parameter values ...": Do nothing when a few runs are dropped. When many
-are dropped, find out why the runs lack values. Without \code{n}, the runs are
-kept.
+...": The OMEGA or SIGMA named in the warning has an RSE above 100\%. FREM
+results calculated from the sampled parameters should not be used. The
+remedy is a better covariance step, a bootstrap or a SIR. THETAs are
+sampled in the same way above and below the limit. Forest plots of FFEM
+and scm models use only the THETAs, and are not affected.
+\item Warning "The sampled variances are likely to be too high ...": Variances
+with covariances between them have an RSE above 50\% and up to 100\%. FREM
+coefficients are much less affected.
+\item Warning "The estimate of a variance is not positive ...": Negative
+variances can be drawn for the OMEGA or SIGMA named in the warning.
+\item Warning "Dropped k of N bootstrap samples ...": With \code{n}, runs with
+missing values are left out of the mean and the covariance matrix.
+Without \code{n}, the runs are kept.
 \item Warning "k of N rows in the file were dropped because the OFV is 0 or
-missing ...": Check that the file is the \code{raw_results} file of a
-bootstrap, and find out why the runs failed.
+missing ...": More than half of the rows were dropped. Either many runs
+failed, or the file is not the \code{raw_results} file of a bootstrap.
 \item Error "Critical Mismatch ...": NONMEM left out parameters from the \code{.cov}
 file. Read the \code{.ext} file with \code{\link[=getExt]{getExt()}}, remove the columns of the
 parameters that are not in the \code{.cov} file, and give the data frame as
 \code{extFile}.
 \item Error "... raw_results_structure does not exist and indexvec is not
-provided": PsN writes this file next to the \code{raw_results} file. Copy both
-files together, or give \code{indexvec}.
+provided": This file from PsN must be in the same folder as the
+\code{raw_results} file, unless \code{indexvec} is given.
 }
 }
 
@@ -200,6 +203,12 @@ samplesSir <- getSamples(sirFile, extFile)
 myVectors <- samplesBoot[, names(samplesBoot) != "OBJ"]
 samplesDf <- getSamples(myVectors, n = 200)
 samplesDf <- rbind(samplesCov[1, ], samplesDf)
+}
+\references{
+Jonsson EN, Nyberg J. A quantitative approach to the choice of
+number of samples for percentile estimation in bootstrap and visual
+predictive check analyses. CPT Pharmacometrics Syst Pharmacol.
+2022;11(6):673-686. \doi{10.1002/psp4.12790}
 }
 \seealso{
 \code{vignette("Part2-walkthrough", package = "PMXForest")} for how this fits the whole workflow.

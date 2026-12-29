@@ -990,8 +990,14 @@ input:
   `n`, the rows are used as they are.
 * **SIR `raw_results` file:** `n` is ignored, and the rows are used as they are.
 
-THETAs are drawn from a multivariate normal distribution. OMEGA and SIGMA are
-[drawn in another way](#sampling-of-omega-and-sigma).
+THETAs are drawn from a multivariate normal distribution, whatever the RSEs of
+OMEGA and SIGMA are. OMEGA and SIGMA are
+[drawn in another way](#sampling-of-omega-and-sigma). Fixed values are not
+changed.
+
+In a data frame with `n`, the columns for OMEGA and SIGMA need NONMEM names
+(`OMEGA.2.1.` or `OMEGA(2,1)`). Columns with other names are sampled like THETAs,
+from a normal distribution, without a warning.
 
 By default, the point in the Forest plot is the median over all rows, and the
 interval is given by quantiles over all rows. With a file as input, the first row
@@ -1015,41 +1021,43 @@ bootstrap and SIR inputs.
 
 ## Sampling of OMEGA and SIGMA
 
-If every element of OMEGA were drawn from a normal distribution, a sample could
-have a negative variance, or covariances that are impossible for the variances.
-The risk increases with the uncertainty. Samples were drawn in that way before
-PMXForest 1.6.0. In small studies, the RSEs of FREM covariate coefficients could
-then be several times too large.
+If every element of OMEGA is drawn from a normal distribution, a variance can be
+negative, and covariances can be impossible for the variances. The risk increases
+with the uncertainty. The sampling was done in that way before PMXForest 1.6.0.
+In small studies, the RSEs of FREM covariate coefficients could be several times
+too large.
 
-With the exceptions listed below, every sample is now a valid covariance matrix.
-A variance without covariances is drawn from a log-normal distribution with the
-estimate as the median. Variances with covariances between them are sampled
-together, as one matrix. The matrix is sampled on the log scale, with the matrix
-logarithm. Fixed values are not changed. SIGMA is treated in the same way as
-OMEGA, with EPS in place of ETA.
+With the exceptions below, every matrix drawn is now a valid covariance matrix. A
+variance without covariances is drawn from a log-normal distribution with the
+estimate as the median. Variances with covariances between them are sampled as one
+matrix, also on the logarithmic scale, with the matrix logarithm. SIGMA is sampled
+the same way, with EPS in place of ETA.
 
-Samples are less reliable when the RSE is large for a block, which is a group of
-ETAs with covariances between them or a single ETA without covariances. For a
-single ETA, the RSE is that of the variance. For a block with covariances, the
-RSE is that of a single variance with the same uncertainty. A warning is given in
-two cases:
+The sampling is less reliable for a block (a group of ETAs with covariances
+between them, or a single ETA without covariances) with a large RSE. For a single
+ETA, the RSE is that of the variance. For a block with covariances, the RSE is
+that of a single variance with the same uncertainty. A warning is given in three
+cases:
 
-* **RSE above 50% and up to 100%, only for blocks with covariances:** the samples
-  are valid, but the sampled variances are likely to be too high compared with
-  the estimates. The effect is larger for larger blocks. FREM coefficients
-  calculated from the samples are much less affected.
-* **RSE above 100%:** the block is drawn from a normal distribution, and the
-  samples can be invalid. The usual reason is a problem in the covariance step,
-  so check that step in the model output before using the samples.
+* **RSE above 50% and up to 100%, block with covariances:** valid matrices are
+  drawn, but the sampled variances are likely to be too high compared with the
+  estimates. The effect is larger for larger blocks. FREM coefficients are much
+  less affected.
+* **RSE above 100%:** the sampling on the logarithmic scale is not applicable, so
+  the block is sampled from a normal distribution, as in version 1.5.0. Negative
+  variances and impossible covariances can then be drawn. FREM results calculated
+  from the sampled parameters should not be used.
+* **Variance estimated as 0 with a standard error:** the block is sampled from a
+  normal distribution.
 
-In both cases, SIR or a bootstrap without `n` is recommended instead.
+An RSE above 100% is usually caused by a problem in the covariance step. The
+remedy is a better covariance step, SIR, or a bootstrap. Forest plots of full
+fixed effects (FFEM) and scm models are not affected, because only the THETAs are
+used.
 
-A normal distribution is also used in two other cases:
-
-* A block has a variance that is estimated as 0 but has a standard error. A
-  warning is given.
-* The columns of a data frame with `n` do not have NONMEM names (`OMEGA.2.1.` or
-  `OMEGA(2,1)`). The columns are then sampled like THETAs, without a warning.
+The limit of 100% is a practical choice. The sampling on the logarithmic scale
+gets worse gradually as the RSE increases, and there is no exact value where the
+sampling stops working.
 
 # 7. Empirical Forest plots: `covExpressionsList`
 
