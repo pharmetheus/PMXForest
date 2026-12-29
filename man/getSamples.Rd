@@ -202,10 +202,9 @@ samplesSmallBoot <- getSamples(smallBootFile, extFile, n = 200)
 # SIR: use the resampled vectors as they are, without n.
 samplesSir <- getSamples(sirFile, extFile)
 
-# Data frame as input: remove OBJ, which would be treated as a parameter, draw
-# 200 vectors, and put the final estimates first in the result.
-myVectors <- samplesBoot[, names(samplesBoot) != "OBJ"]
-samplesDf <- getSamples(myVectors, n = 200)
+# Data frame as input: draw 200 vectors, and put the final estimates first in
+# the result.
+samplesDf <- getSamples(samplesBoot, n = 200)
 samplesDf <- rbind(samplesCov[1, ], samplesDf)
 }
 \references{
