@@ -1,136 +1,156 @@
-#' getSamples
+#' Parameter vectors for the uncertainty in a Forest plot
 #'
-#' @description Function that gets samples, either from a regular bootstrap (PsN
-#'   output), a SIR (PsN output), or a covariance matrix (NONMEM output).
-#'   It includes protective coding to ensure the parameter estimates in the
-#'   .ext data align with the dimensions of the .cov matrix.
+#' @description `getSamples()` returns parameter vectors that represent the
+#'   uncertainty of the estimates of a NONMEM model. [getForestDFSCM()]
+#'   evaluates the model for each vector, and the spread of the results is the
+#'   confidence interval.
 #'
-#' @importFrom dplyr filter
-#' @param input The input file name (character string). If the file name
-#'   extension is `.cov` it is assumed that the file is a NONMEM .cov file.
-#'   If the extension is `.csv`, it is assumed to be a PsN raw results file
-#'   from a bootstrap or SIR. Can also be a numeric data.frame containing
-#'   only parameter estimates; in this case, the user is responsible for
-#'   column naming and subsetting.
-#' @param extFile The name of the NONMEM .ext file (character string) OR a
-#'   data.frame containing the parameter iterations. Providing a data.frame
-#'   allows for manual alignment or "padding" of parameters if NONMEM has
-#'   omitted columns in the .cov file.
-#' @param n The number of samples to generate when sampling from a
-#'   variance-covariance matrix. This is required if `input` is a `.cov` file.
-#'   NULL is permissible if the input is a SIR or bootstrap raw_results file.
-#' @param indexvec A vector used to subset columns in the raw results file
-#'   so parameters appear in the order: THETA, SIGMA, OMEGA. Not required
-#'   if a PsN `raw_results_structure` file is in the same directory.
-#' @param zerosindex A vector of indices indicating which parameters are
-#'   fixed to zero.
-#' @param quiet If `FALSE` (default), an informational message is printed when a
-#'   SIR raw_results file is detected (and when `n` is ignored for such a file).
-#'   Set to `TRUE` to silence these messages.
+#' @param input The path of a `.cov` file, the path of the `raw_results` `.csv`
+#'   file of a PsN bootstrap or SIR, or a data frame with one parameter vector
+#'   per row and only numeric columns. In a data frame, OMEGA and SIGMA columns
+#'   need the names used by NONMEM (`OMEGA.2.1.` or `OMEGA(2,1)`) to be sampled
+#'   as covariance matrices.
+#' @param extFile The path of the `.ext` file of the same model, or a data frame
+#'   read with [getExt()]. Needed for every file input, and not used when
+#'   `input` is a data frame.
+#' @param n The number of parameter vectors to draw. The vignettes use 200.
+#'   Required for a `.cov` file, optional for a bootstrap and a data frame, and
+#'   ignored with a message for a SIR. Without `n`, the data frame in `input` is
+#'   returned unchanged.
+#' @param indexvec Rarely needed. The positions of the parameter columns in the
+#'   `raw_results` file, in the order THETA, SIGMA, OMEGA. Needed only when the
+#'   `raw_results_structure` file is missing. For a data frame, the columns to
+#'   use.
+#' @param zerosindex Rarely needed, and only for a bootstrap or SIR. The
+#'   positions of the parameters that are fixed to 0 and missing from the
+#'   `raw_results` file, counted among the columns of the `.ext` file with
+#'   ITERATION as number 1. The default is the covariances that are 0 in the
+#'   `.ext` file. The argument replaces the default, so give those covariances
+#'   together with any other parameters.
+#' @param quiet `TRUE` turns off the messages given for a SIR file. The default
+#'   is `FALSE`.
 #'
-#' @return A data frame with $n + 1$ rows (if $n$ is specified for file inputs)
-#'   or the full set of resamples. The first row contains the final parameter
-#'   estimates (ITERATION -1000000000), followed by the samples. For a SIR
-#'   raw_results file the samples are the importance-resampled parameter vectors
-#'   (`resamples == 1`), again with the final estimates prepended as the first
-#'   row.
-#'   **Note:** If `input` is a data.frame, the function returns exactly $n$
-#'   samples (if $n$ is specified) or the exact input data.frame (if $n$ is NULL),
-#'   without appending a row of base estimates.
+#' @return A data frame with one parameter vector per row. The columns are in
+#'   the order of the `.ext` file (THETA, SIGMA, OMEGA), followed by `OBJ`,
+#'   which can be ignored.
 #'
-#' @details
-#'   **Protective Coding:** When sampling from a `.cov` file, the function
-#'   verifies that the number of parameters in the `extFile` matches the
-#'   dimensions of the covariance matrix. If a mismatch is detected (a known
-#'   NONMEM edge case), the function will `stop()` and prompt the user to
-#'   provide a manually aligned data.frame to `extFile`.
+#'   For a file, the first row contains the final estimates of the model. For a
+#'   bootstrap without `n`, this is the original model, which PsN writes first
+#'   in the file.
 #'
-#'   **Same samples on every machine:** With the same seed, the samples drawn
-#'   from a covariance matrix are the same, up to rounding, on every machine and
-#'   in every version of R with the same random number generator. Before
-#'   PMXForest 1.5.0 the samples could differ between machines. Samples drawn
-#'   with an earlier version are not reproduced by later versions, also with the
-#'   same seed.
+#'   For a data frame, no row of final estimates is added. With
+#'   `referenceParameters = "final"`, [forestPlot()] would by mistake use the
+#'   first drawn vector as the reference. Add the row as in the last example.
 #'
-#'   **Sampled OMEGA and SIGMA:** A `.cov` file contains the covariance matrix
-#'   of the estimates, which is sampled from. For a bootstrap file, or a data
-#'   frame with one parameter vector per row, the matrix is computed from the
-#'   rows when `n` is given. Without `n`, the rows are returned as they are.
-#'   Each OMEGA and SIGMA drawn from the matrix is a valid covariance matrix,
-#'   with three exceptions. In all three, samples are normal draws, as before
-#'   PMXForest 1.6.0, and can be invalid:
+#' @section Choice of input:
+#'   With `n`, new vectors are drawn from a covariance matrix, except for a SIR,
+#'   where `n` is ignored.
 #'
-#'   * columns of a data frame without NONMEM names (`OMEGA.2.1.` or
-#'     `OMEGA(2,1)`)
-#'   * a block with a variance estimated as 0 that has a standard error (with
-#'     a warning)
-#'   * a block with an RSE above 100% (with a warning)
+#'   | Input | Call | Result |
+#'   |---|---|---|
+#'   | Covariance step | `getSamples(covFile, extFile, n = 200)` | Final estimates, 200 drawn vectors |
+#'   | Large bootstrap | `getSamples(bootFile, extFile)` | Final estimates, bootstrap estimates |
+#'   | Small bootstrap | `getSamples(bootFile, extFile, n = 200)` | Final estimates, 200 drawn vectors |
+#'   | SIR | `getSamples(sirFile, extFile)` | Final estimates, resampled vectors |
+#'   | Data frame | `getSamples(myVectors, n = 200)` | 200 drawn vectors |
 #'
-#'   Otherwise, deviations from the estimate are applied on the matrix
-#'   logarithm scale, so an OMEGA without covariances (a 1 x 1 block) has a
-#'   log-normal distribution. Zeros and fixed values are never changed.
+#'   * **Covariance step:** A `.cov` file fits when the covariance step
+#'     succeeded and the estimates are close to normally distributed.
+#'   * **Large bootstrap:** Do not give `n` when there are enough successful
+#'     runs for the percentiles of the interval.
+#'   * **Small bootstrap:** Give `n` when there are too few runs for
+#'     percentiles, but enough for a covariance matrix. The first row is still
+#'     the final estimates, but vectors are drawn around the mean of the
+#'     bootstrap estimates.
+#'   * **SIR:** The resampled vectors are used as they are.
 #'
-#'   **Blocks with a large uncertainty:** The uncertainty of a block,
-#'   covariances included, is summarised as one number, the RSE of the block.
-#'   For a 1 x 1 block, the number is the RSE of the variance. A warning is
-#'   given in two cases, with the block and the RSE named:
+#'   The default interval is from the 5th to the 95th percentile. With 100
+#'   bootstrap runs, only 5 runs are outside each limit. The examples have 175
+#'   runs (large) and 30 runs (small).
 #'
-#'   * **RSE above 100%:** Only that block is drawn from a normal
-#'     distribution. The usual reason is a problem in the covariance step.
-#'     Check that step first.
-#'   * **RSE above 50% and up to 100%, block with covariances:** The samples
-#'     are valid covariance matrices, but the variances are likely to be too
-#'     high compared with the estimates. The effect is larger for larger
-#'     blocks. FREM coefficients calculated from the samples are much less
-#'     affected.
+#'   Bootstrap runs without an OFV are left out. Bootstrap runs with an OFV are
+#'   kept, even after an unsuccessful minimization.
 #'
-#'   In both cases, the recommended alternative is the parameter vectors of a
-#'   bootstrap or SIR as they are, without `n`.
+#' @section Sampling with n:
+#'   To get the same samples again, on any computer, call `set.seed()` first.
+#'   For a given seed, the THETA samples last changed in version 1.5.0, and the
+#'   OMEGA and SIGMA samples in version 1.6.0.
 #'
-#'   **Failed bootstrap runs:** Rows of a bootstrap raw_results file with an
-#'   OFV of 0 or missing are failed runs and are not used. When more than half
-#'   of the rows are dropped this way, a warning gives the count, and when no
-#'   row is left, the function stops.
+#'   THETAs are drawn from a multivariate normal distribution. Every OMEGA and
+#'   SIGMA is drawn as a possible covariance matrix (no negative variances),
+#'   unless a warning is given. In a data frame, OMEGA and SIGMA columns without
+#'   the names used by NONMEM are drawn like the THETAs, without a warning. For
+#'   details, see "Parameter uncertainty" in
+#'   `vignette("Part3-deep-dive-forest-plot-inputs", package = "PMXForest")`.
 #'
-#'   **Missing values:** When `n` is given for a bootstrap raw_results file or a
-#'   data frame, the covariance matrix is built from the rows. A row with a
-#'   missing or non-finite parameter value is then dropped, with a warning that
-#'   names the rows (the PsN model numbers for a raw_results file) and the
-#'   columns. Fewer than two complete rows is an error. Without `n`, the rows
-#'   are returned as they are. A `.cov` file with a missing or non-finite value
-#'   stops with an error that names the parameters.
+#' @section Warnings and errors:
+#'   * Warning "The covariance matrix is too uncertain for these parameters
+#'     ...": The OMEGA or SIGMA named in the warning has an RSE above 100%, and
+#'     the samples can contain negative variances. The usual reason is a problem
+#'     in the covariance step. Check the covariance step first. Otherwise, use a
+#'     bootstrap or SIR without `n`.
+#'   * Warning "The sampled variances are likely to be too high for these
+#'     parameters ...": An OMEGA or SIGMA with covariances has an RSE above 50%.
+#'     FREM coefficients are much less affected. If the variances matter, use a
+#'     bootstrap or SIR without `n`.
+#'   * Warning "The estimate of a variance is not positive, although it has a
+#'     standard error ...": Samples of the OMEGA or SIGMA named in the warning
+#'     can contain negative variances. Check the model output.
+#'   * Warning "Dropped k of N bootstrap samples ... with missing or non-finite
+#'     parameter values ...": Do nothing when a few runs are dropped. When many
+#'     are dropped, find out why the runs lack values. Without `n`, the runs are
+#'     kept.
+#'   * Warning "k of N rows in the file were dropped because the OFV is 0 or
+#'     missing ...": Check that the file is the `raw_results` file of a
+#'     bootstrap, and find out why the runs failed.
+#'   * Error "Critical Mismatch ...": NONMEM left out parameters from the `.cov`
+#'     file. Read the `.ext` file with [getExt()], remove the columns of the
+#'     parameters that are not in the `.cov` file, and give the data frame as
+#'     `extFile`.
+#'   * Error "... raw_results_structure does not exist and indexvec is not
+#'     provided": PsN writes this file next to the `raw_results` file. Copy both
+#'     files together, or give `indexvec`.
 #'
 #' @seealso
 #'   `vignette("Part2-walkthrough", package = "PMXForest")` for how this fits the whole workflow.
 #'
+#' @importFrom dplyr filter
 #' @export
 #'
 #' @examples
-#' covFile <- system.file("extdata", "SimVal/run7.cov", package = "PMXForest")
 #' extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+#' covFile <- system.file("extdata", "SimVal/run7.cov", package = "PMXForest")
 #' bootFile <- system.file("extdata", "SimVal/bs7.dir/raw_results_run7bs.csv",
+#'   package = "PMXForest"
+#' )
+#' smallBootFile <- system.file("extdata", "SimVal/bs7n30.dir/raw_results_run7bs.csv",
 #'   package = "PMXForest"
 #' )
 #' sirFile <- system.file("extdata", "SimVal/sir7.dir/raw_results_run7.csv",
 #'   package = "PMXForest"
 #' )
 #'
-#' # Covariance matrix: n draws from the implied multivariate normal
-#' mySamplesCov <- getSamples(covFile, extFile, n = 50)
+#' # Covariance step: draw 200 vectors around the final estimates.
+#' # The result has 201 rows, with the final estimates in the first row.
+#' set.seed(123)
+#' samplesCov <- getSamples(covFile, extFile, n = 200)
+#' dim(samplesCov)
 #'
-#' # Non-parametric bootstrap: the resamples themselves
-#' mySamplesBS <- getSamples(bootFile, extFile)
+#' # Bootstrap with enough runs for percentiles: use the estimates as they are.
+#' samplesBoot <- getSamples(bootFile, extFile)
 #'
-#' # "Small bootstrap": build a covariance matrix from the resamples, draw n from it
-#' mySamplesSmallBS <- getSamples(bootFile, extFile, n = 50)
+#' # Small bootstrap: draw 200 vectors from the covariance matrix of the
+#' # bootstrap estimates.
+#' samplesSmallBoot <- getSamples(smallBootFile, extFile, n = 200)
 #'
-#' # SIR
-#' mySamplesSir <- getSamples(sirFile, extFile)
+#' # SIR: use the resampled vectors as they are, without n.
+#' samplesSir <- getSamples(sirFile, extFile)
 #'
-#' # A plain numeric data frame of parameter vectors is also a valid input
-#' dfParameters <- getSamples(bootFile, extFile)
-#' getSamples(dfParameters) # use the rows as-is
-#' getSamples(dfParameters, n = 50) # or resample from their covariance
+#' # Data frame: remove OBJ, which would be treated as a parameter, draw 200
+#' # vectors, and put the final estimates in the first row.
+#' myVectors <- samplesBoot[, names(samplesBoot) != "OBJ"]
+#' samplesDf <- getSamples(myVectors, n = 200)
+#' samplesDf <- rbind(samplesCov[1, ], samplesDf)
 getSamples <- function(input,
                        extFile = NULL,
                        n = NULL,

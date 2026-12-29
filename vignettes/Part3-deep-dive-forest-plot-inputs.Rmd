@@ -967,10 +967,9 @@ are skipped silently, since `read.csv()` has already dealt with them.
 
 # 6. Parameter uncertainty: `dfParameters`
 
-`getSamples()` builds the sampled parameter vectors, from a `.cov` file (draws
-around the estimates, multivariate normal for the THETAs and valid covariance
-matrices for OMEGA and SIGMA), a PsN bootstrap, a SIR `raw_results` file, or a
-data frame you supply.
+The uncertainty of the parameter estimates is given to `getForestDFSCM()` in
+`dfParameters`, a data frame with one parameter vector per row. `getSamples()`
+creates the data frame, called `dfSamples` here.
 
 ```{r}
 dfSamples <- getSamples(
@@ -981,10 +980,31 @@ dfSamples <- getSamples(
 dim(dfSamples)
 ```
 
-The first row is always the final estimates, so row 1 of the Forest plot data is
-the point estimate and the remaining rows give the interval. `noBaseThetas` says
-how many leading columns to pass to the parameter function; `createParamFunction()`
-reports the right value for the model it read.
+`n` is the number of parameter vectors to draw. The use of `n` depends on the
+input:
+
+* **`.cov` file:** `n` is required, and the vectors are drawn from the covariance
+  matrix in the file.
+* **PsN bootstrap file or data frame:** with `n`, a covariance matrix is
+  calculated from the rows, and the vectors are drawn from that matrix. Without
+  `n`, the rows are used as they are.
+* **SIR `raw_results` file:** `n` is ignored, and the rows are used as they are.
+
+THETAs are drawn from a multivariate normal distribution. OMEGA and SIGMA are
+[drawn in another way](#sampling-of-omega-and-sigma).
+
+By default, the point in the Forest plot is the median over all rows, and the
+interval is given by quantiles over all rows. With a file as input, the first row
+contains the final estimates, and is included in both.
+
+The reference value is calculated from the first row when `forestPlot()` is
+called with `referenceParameters = "final"`. With a data frame as input, no row
+of final estimates is added. To use this reference, add the final estimates as
+the first row of the data frame returned by `getSamples()`.
+
+`noBaseThetas` is the number of leading columns to pass to the parameter
+function. `createParamFunction()` returns the right value for the model that was
+read.
 
 ```{r}
 gen$noBaseThetas
@@ -992,6 +1012,44 @@ gen$noBaseThetas
 
 See the [Walkthrough](Part2-walkthrough.html) for the full treatment, including
 bootstrap and SIR inputs.
+
+## Sampling of OMEGA and SIGMA
+
+If every element of OMEGA were drawn from a normal distribution, a sample could
+have a negative variance, or covariances that are impossible for the variances.
+The risk increases with the uncertainty. Samples were drawn in that way before
+PMXForest 1.6.0. In small studies, the RSEs of FREM covariate coefficients could
+then be several times too large.
+
+With the exceptions listed below, every sample is now a valid covariance matrix.
+A variance without covariances is drawn from a log-normal distribution with the
+estimate as the median. Variances with covariances between them are sampled
+together, as one matrix. The matrix is sampled on the log scale, with the matrix
+logarithm. Fixed values are not changed. SIGMA is treated in the same way as
+OMEGA, with EPS in place of ETA.
+
+Samples are less reliable when the RSE is large for a block, which is a group of
+ETAs with covariances between them or a single ETA without covariances. For a
+single ETA, the RSE is that of the variance. For a block with covariances, the
+RSE is that of a single variance with the same uncertainty. A warning is given in
+two cases:
+
+* **RSE above 50% and up to 100%, only for blocks with covariances:** the samples
+  are valid, but the sampled variances are likely to be too high compared with
+  the estimates. The effect is larger for larger blocks. FREM coefficients
+  calculated from the samples are much less affected.
+* **RSE above 100%:** the block is drawn from a normal distribution, and the
+  samples can be invalid. The usual reason is a problem in the covariance step,
+  so check that step in the model output before using the samples.
+
+In both cases, SIR or a bootstrap without `n` is recommended instead.
+
+A normal distribution is also used in two other cases:
+
+* A block has a variance that is estimated as 0 but has a standard error. A
+  warning is given.
+* The columns of a data frame with `n` do not have NONMEM names (`OMEGA.2.1.` or
+  `OMEGA(2,1)`). The columns are then sampled like THETAs, without a warning.
 
 # 7. Empirical Forest plots: `covExpressionsList`
 
