@@ -78,16 +78,33 @@
 #'   kept, even after an unsuccessful minimization.
 #'
 #' @section Sampling with n:
+#'   Sampling means that the output data frame is generated from the input by
+#'   drawing `n` new parameter vectors. For a `.cov` file, the vectors are drawn
+#'   around the final estimates, with the covariance matrix in that file. For a
+#'   bootstrap file or data frame, the mean and covariance matrix of the rows
+#'   are calculated first, and the vectors are drawn from these. The rows
+#'   themselves are not drawn again. A SIR file is not resampled, and `n` is
+#'   ignored.
+#'
 #'   Call `set.seed()` before `getSamples()` to make the result reproducible on
 #'   any computer. Note that the sampling was changed in version 1.5.0 (all
 #'   parameters) and in version 1.6.0 (OMEGA and SIGMA only). With the same
 #'   seed, you will therefore get other results than in earlier versions.
 #'
-#'   THETAs are drawn from a multivariate normal distribution. Every OMEGA and
-#'   SIGMA is drawn as a possible covariance matrix (no negative variances),
-#'   unless a warning is given. When `input` is a data frame, OMEGA and SIGMA
-#'   columns without the names used by NONMEM are drawn like the THETAs, without
-#'   a warning. For details, see "Parameter uncertainty" in
+#'   The distribution depends on the type of parameter and on the input:
+#'
+#'   * THETAs are drawn from a multivariate normal distribution.
+#'   * OMEGA and SIGMA are drawn so that each one is a possible covariance
+#'     matrix (no negative variances). A variance without covariances is drawn
+#'     from a log-normal distribution.
+#'   * A normal distribution is used for an OMEGA or SIGMA with an RSE above
+#'     100%, or with a variance estimated as 0 that has a standard error.
+#'     Negative variances can then be drawn, and a warning is given.
+#'   * When `input` is a data frame, OMEGA and SIGMA columns without the names
+#'     used by NONMEM are drawn from a normal distribution, like the THETAs,
+#'     without a warning.
+#'
+#'   For details, see "Parameter uncertainty" in
 #'   `vignette("Part3-deep-dive-forest-plot-inputs", package = "PMXForest")`.
 #'
 #' @section Warnings and errors:
