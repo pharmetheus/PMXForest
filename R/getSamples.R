@@ -78,9 +78,10 @@
 #'   kept, even after an unsuccessful minimization.
 #'
 #' @section Sampling with n:
-#'   To get the same samples again, on any computer, call `set.seed()` first.
-#'   For a given seed, the THETA samples last changed in version 1.5.0, and the
-#'   OMEGA and SIGMA samples in version 1.6.0.
+#'   Call `set.seed()` before `getSamples()` to make the result reproducible on
+#'   any computer. Note that the sampling was changed in version 1.5.0 (all
+#'   parameters) and in version 1.6.0 (OMEGA and SIGMA only). With the same
+#'   seed, you will therefore get other results than in earlier versions.
 #'
 #'   THETAs are drawn from a multivariate normal distribution. Every OMEGA and
 #'   SIGMA is drawn as a possible covariance matrix (no negative variances),
@@ -92,16 +93,16 @@
 #' @section Warnings and errors:
 #'   * Warning "The covariance matrix is too uncertain for these parameters
 #'     ...": The OMEGA or SIGMA named in the warning has an RSE above 100%, and
-#'     the samples can contain negative variances. The usual reason is a problem
-#'     in the covariance step. Check the covariance step first. Otherwise, use a
+#'     negative variances can be drawn. The usual reason is a problem in the
+#'     covariance step. Check the covariance step first. Otherwise, use a
 #'     bootstrap or SIR without `n`.
 #'   * Warning "The sampled variances are likely to be too high for these
 #'     parameters ...": An OMEGA or SIGMA with covariances has an RSE above 50%.
 #'     FREM coefficients are much less affected. If the variances matter, use a
 #'     bootstrap or SIR without `n`.
 #'   * Warning "The estimate of a variance is not positive, although it has a
-#'     standard error ...": Samples of the OMEGA or SIGMA named in the warning
-#'     can contain negative variances. Check the model output.
+#'     standard error ...": Negative variances can be drawn for the OMEGA or
+#'     SIGMA named in the warning. Check the model output.
 #'   * Warning "Dropped k of N bootstrap samples ... with missing or non-finite
 #'     parameter values ...": Do nothing when a few runs are dropped. When many
 #'     are dropped, find out why the runs lack values. Without `n`, the runs are
