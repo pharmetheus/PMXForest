@@ -154,8 +154,8 @@ getSamples <- function(input,
     if (!file.exists(extFile)) stop(paste("Can not find", extFile))
   }
 
-  if (class(input) != "data.frame" && tools::file_ext(input) == "csv" && is.null(extFile)) {
-    stop("Need to provide an .ext file when input is a .csv file.")
+  if (is.character(input) && is.null(extFile)) {
+    stop("Need to provide an .ext file when input is a .", tools::file_ext(input), " file.")
   }
 
   # Load the ext data
@@ -188,6 +188,9 @@ getSamples <- function(input,
       return(dfParameters)
     }
 
+    ## OBJ, as in the result of getSamples(), is not a parameter
+    dfParameters <- dfParameters[, names(dfParameters) != "OBJ", drop = FALSE]
+
     # If n is provided, generate n samples using the covariance matrix
     dfParameters <- completeSamples(dfParameters, what = "rows", ids = seq_len(nrow(dfParameters)))
     sigma <- cov(dfParameters)
@@ -197,7 +200,7 @@ getSamples <- function(input,
     fixedmu <- fixedParameters(sigma)
     tmpnames <- names(dfParameters)
 
-    dfSamples <- as.data.frame(mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixedmu))
+    dfSamples <- drawVectors(mu, sigma, n, fixedmu)
     names(dfSamples) <- tmpnames
     dfSamples <- makeOmegaValid(dfSamples, mu, sigma)
     dfSamples <- cbind(dfSamples, OBJ = 0)
@@ -234,7 +237,7 @@ getSamples <- function(input,
     # Get the parameters which are fixed based on the covariance
     fixedmu <- fixedParameters(sigma)
     # Draw n samples from cov matrix
-    dfParameters <- as.data.frame(mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixedmu))
+    dfParameters <- drawVectors(mu, sigma, n, fixedmu)
     names(dfParameters) <- strNames
     dfParameters <- makeOmegaValid(dfParameters, mu, sigma)
     dfParameters <- cbind(dfParameters, OBJ = 0) # Add a dummy column with the OBJ to make it look more like a ext file
@@ -330,7 +333,7 @@ getSamples <- function(input,
       ## The bootstrap samples with the columns, and names, of the .ext file
       dfBootstrap <- addMissingColumns(dfParameters, dfExtSub, zerosindex)
 
-      dfParameters <- as.data.frame(mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixedmu))
+      dfParameters <- drawVectors(mu, sigma, n, fixedmu)
       dfParameters <- addMissingColumns(dfParameters, dfExtSub, zerosindex)
       dfParameters <- makeOmegaValid(dfParameters, colMeans(dfBootstrap), cov(dfBootstrap))
       dfParameters <- cbind(dfParameters, OBJ = 0)
@@ -433,6 +436,22 @@ warnOfvDropped <- function(nFile, nKept) {
   if (nFile - nKept > nFile / 2) {
     warning(ofvDropped(nFile, nKept), " ", checkBootstrapFile, call. = FALSE)
   }
+}
+
+#' Draw parameter vectors, one per row
+#'
+#' `mvrnorm_vector()` returns a plain vector for one draw, which
+#' `as.data.frame()` would turn into one column.
+#'
+#' @param mu The mean of the parameters.
+#' @param sigma The covariance matrix of the parameters.
+#' @param n The number of vectors.
+#' @param fixed A logical vector, TRUE for a parameter to keep at its mean.
+#' @return A data frame with `n` rows and one column per parameter.
+#' @noRd
+drawVectors <- function(mu, sigma, n, fixed) {
+  draws <- mvrnorm_vector(mu = mu, sigma = sigma, iSampleIndex = n, fixed_mu = fixed)
+  return(as.data.frame(matrix(draws, nrow = n)))
 }
 
 #' The parameters with zero variance in a covariance matrix
