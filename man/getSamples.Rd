@@ -88,9 +88,9 @@ file or data frame are used as they are.\tabular{lll}{
 }
 
 
-When \code{n} is not given, at least 175 successful bootstrap runs are needed
-for a 90\% confidence interval (Jonsson and Nyberg, 2022), which is the
-default in the Forest plot.
+At least 175 successful bootstrap runs are needed for a 90\% confidence
+interval (Jonsson and Nyberg, 2022), which is the default in the Forest
+plot.
 
 For a bootstrap with \code{n}, the vectors are drawn around the mean of the
 bootstrap estimates, while the first row is still the final estimates.
