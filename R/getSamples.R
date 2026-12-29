@@ -34,13 +34,14 @@
 #'   the order of the `.ext` file (THETA, SIGMA, OMEGA), followed by `OBJ`,
 #'   which can be ignored.
 #'
-#'   For a file, the first row contains the final estimates of the model. For a
-#'   bootstrap without `n`, this is the original model, which PsN writes first
-#'   in the file.
+#'   When `input` is a file, the first row of the result contains the final
+#'   estimates of the model. For a bootstrap without `n`, this is the original
+#'   model, which PsN writes first in the file.
 #'
-#'   For a data frame, no row of final estimates is added. With
-#'   `referenceParameters = "final"`, [forestPlot()] would by mistake use the
-#'   first drawn vector as the reference. Add the row as in the last example.
+#'   When `input` is a data frame, no row of final estimates is added to the
+#'   result. With `referenceParameters = "final"`, [forestPlot()] would by
+#'   mistake use the first drawn vector as the reference. Add the row to the
+#'   result as in the last example.
 #'
 #' @section Choice of input:
 #'   With `n`, new vectors are drawn from a covariance matrix, except for a SIR,
@@ -78,9 +79,9 @@
 #'
 #'   THETAs are drawn from a multivariate normal distribution. Every OMEGA and
 #'   SIGMA is drawn as a possible covariance matrix (no negative variances),
-#'   unless a warning is given. In a data frame, OMEGA and SIGMA columns without
-#'   the names used by NONMEM are drawn like the THETAs, without a warning. For
-#'   details, see "Parameter uncertainty" in
+#'   unless a warning is given. When `input` is a data frame, OMEGA and SIGMA
+#'   columns without the names used by NONMEM are drawn like the THETAs, without
+#'   a warning. For details, see "Parameter uncertainty" in
 #'   `vignette("Part3-deep-dive-forest-plot-inputs", package = "PMXForest")`.
 #'
 #' @section Warnings and errors:
@@ -146,8 +147,8 @@
 #' # SIR: use the resampled vectors as they are, without n.
 #' samplesSir <- getSamples(sirFile, extFile)
 #'
-#' # Data frame: remove OBJ, which would be treated as a parameter, draw 200
-#' # vectors, and put the final estimates in the first row.
+#' # Data frame as input: remove OBJ, which would be treated as a parameter, draw
+#' # 200 vectors, and put the final estimates first in the result.
 #' myVectors <- samplesBoot[, names(samplesBoot) != "OBJ"]
 #' samplesDf <- getSamples(myVectors, n = 200)
 #' samplesDf <- rbind(samplesCov[1, ], samplesDf)
