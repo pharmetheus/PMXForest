@@ -54,9 +54,14 @@ estimates of the model. For a bootstrap without \code{n}, this is the original
 model, which PsN writes first in the file.
 
 When \code{input} is a data frame, no row of final estimates is added to the
-result. With \code{referenceParameters = "final"}, \code{\link[=forestPlot]{forestPlot()}} would by
-mistake use the first drawn vector as the reference. Add the row to the
-result as in the last example.
+result.
+
+Note that \code{\link[=forestPlot]{forestPlot()}} with the argument \code{referenceParameters = "final"}
+will use the first parameter vector as the reference value. If you really
+want the reference to be the final estimates when you have provided a data
+frame as \code{input} to \code{getSamples()}, you will have to add the final
+parameter vector as the first row of the output data frame, as shown in the
+last example.
 }
 \description{
 \code{getSamples()} returns parameter vectors that represent the

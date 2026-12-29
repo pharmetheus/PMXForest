@@ -39,9 +39,14 @@
 #'   model, which PsN writes first in the file.
 #'
 #'   When `input` is a data frame, no row of final estimates is added to the
-#'   result. With `referenceParameters = "final"`, [forestPlot()] would by
-#'   mistake use the first drawn vector as the reference. Add the row to the
-#'   result as in the last example.
+#'   result.
+#'
+#'   Note that [forestPlot()] with the argument `referenceParameters = "final"`
+#'   will use the first parameter vector as the reference value. If you really
+#'   want the reference to be the final estimates when you have provided a data
+#'   frame as `input` to `getSamples()`, you will have to add the final
+#'   parameter vector as the first row of the output data frame, as shown in the
+#'   last example.
 #'
 #' @section Choice of input:
 #'   With `n`, new vectors are drawn from a covariance matrix, except for a SIR,
