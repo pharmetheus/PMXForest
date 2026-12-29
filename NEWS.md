@@ -1,4 +1,4 @@
-# PMXForest 1.6.0 (development version)
+# PMXForest 1.6.0
 
 ## Changes to existing behaviour
 

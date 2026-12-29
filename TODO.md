@@ -3,6 +3,20 @@
 Items parked for future consideration. Not a substitute for GitHub issues; move an
 item there when it becomes active work.
 
+## Release plan: 1.6.0
+
+Release 2026-12-29 through #99, from `epic/1.6.0`. In scope:
+
+1. `getSamples()` draws OMEGA and SIGMA as valid covariance matrices. Samples of
+   OMEGA and SIGMA drawn with a given seed change once. #98.
+2. Three faults in `getSamples()`: a `.cov` file without an `.ext` file, an `OBJ`
+   column in a data frame, and `n = 1`. #100.
+3. The help page of `getSamples()` is rewritten, and the sampling of OMEGA and
+   SIGMA is described in the deep dive on Forest plot inputs. #101.
+
+Open: four stored values in the PhRame tests (`test-NM.Parameter.table.R`) depend
+on the old OMEGA samples and are to be updated in PhRame.
+
 ## Release plan: 1.5.0
 
 Release 2026-12-23 through #97, from `epic/1.5.0`. In scope:
