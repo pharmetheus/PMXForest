@@ -5,7 +5,7 @@ item there when it becomes active work.
 
 ## Release plan: 1.6.0
 
-Release 2026-12-29 through #99, from `epic/1.6.0`. In scope:
+Release through #99, from `epic/1.6.0`, after the development build 1.5.0.9000. In scope:
 
 1. `getSamples()` draws OMEGA and SIGMA as valid covariance matrices. Samples of
    OMEGA and SIGMA drawn with a given seed change once. #98.
