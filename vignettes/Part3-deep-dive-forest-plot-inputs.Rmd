@@ -990,14 +990,8 @@ input:
   `n`, the rows are used as they are.
 * **SIR `raw_results` file:** `n` is ignored, and the rows are used as they are.
 
-THETAs are drawn from a multivariate normal distribution, whatever the RSEs of
-OMEGA and SIGMA are. OMEGA and SIGMA are
-[drawn in another way](#sampling-of-omega-and-sigma). Fixed values are not
-changed.
-
-In a data frame with `n`, the columns for OMEGA and SIGMA need NONMEM names
-(`OMEGA.2.1.` or `OMEGA(2,1)`). Columns with other names are sampled like THETAs,
-from a normal distribution, without a warning.
+THETAs are drawn from a multivariate normal distribution. OMEGA and SIGMA are
+[drawn in another way](#sampling-of-omega-and-sigma).
 
 By default, the point in the Forest plot is the median over all rows, and the
 interval is given by quantiles over all rows. With a file as input, the first row
@@ -1030,8 +1024,8 @@ too large.
 With the exceptions below, every matrix drawn is now a valid covariance matrix. A
 variance without covariances is drawn from a log-normal distribution with the
 estimate as the median. Variances with covariances between them are sampled as one
-matrix, also on the logarithmic scale, with the matrix logarithm. SIGMA is sampled
-the same way, with EPS in place of ETA.
+matrix, also on the logarithmic scale, with the matrix logarithm. Fixed values are
+not changed. SIGMA is sampled the same way, with EPS in place of ETA.
 
 The sampling is less reliable for a block (a group of ETAs with covariances
 between them, or a single ETA without covariances) with a large RSE. For a single
@@ -1053,11 +1047,15 @@ cases:
 An RSE above 100% is usually caused by a problem in the covariance step. The
 remedy is a better covariance step, SIR, or a bootstrap. Forest plots of full
 fixed effects (FFEM) and scm models are not affected, because only the THETAs are
-used.
+used, and the THETAs are sampled in the same way above and below the limit.
 
 The limit of 100% is a practical choice. The sampling on the logarithmic scale
 gets worse gradually as the RSE increases, and there is no exact value where the
 sampling stops working.
+
+With a data frame as input and `n`, the columns for OMEGA and SIGMA need NONMEM
+names (`OMEGA.2.1.` or `OMEGA(2,1)`). Columns with other names are sampled like
+THETAs, from a normal distribution, without a warning.
 
 # 7. Empirical Forest plots: `covExpressionsList`
 

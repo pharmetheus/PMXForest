@@ -96,48 +96,52 @@
 #'   * OMEGA and SIGMA are drawn so that each one is a possible covariance
 #'     matrix (no negative variances). A variance without covariances is drawn
 #'     from a log-normal distribution.
-#'   * The sampling of OMEGA and SIGMA introduced in version 1.6.0 is not
-#'     applicable when the RSE is above 100%. An OMEGA or SIGMA above the limit
-#'     is sampled as in version 1.5.0, from a normal distribution, so negative
-#'     variances can be drawn. A warning is given.
-#'   * An OMEGA or SIGMA with a variance estimated as 0 that has a standard
-#'     error is drawn from a normal distribution, with a warning.
+#'   * A normal distribution is used for an OMEGA or SIGMA with an RSE above
+#'     100%, or with a variance estimated as 0 that has a standard error. This
+#'     means that negative variances can then be drawn, so a warning is given.
 #'   * When `input` is a data frame, OMEGA and SIGMA columns without the names
 #'     used by NONMEM are drawn from a normal distribution, like the THETAs,
 #'     without a warning.
 #'
-#'   The limit of 100% is a practical choice. The newer sampling gets worse
-#'   gradually as the RSE increases, and there is no exact value where it stops
-#'   working.
+#'   The sampling of OMEGA and SIGMA introduced in version 1.6.0 is not
+#'   applicable when the RSE is above 100%, so the sampling of version 1.5.0 is
+#'   used there as a fallback. The limit of 100% is a practical choice. The
+#'   newer sampling gets worse gradually as the RSE increases, and there is no
+#'   exact value where it stops working.
 #'
 #'   For details, see "Parameter uncertainty" in
 #'   `vignette("Part3-deep-dive-forest-plot-inputs", package = "PMXForest")`.
 #'
 #' @section Warnings and errors:
 #'   * Warning "The covariance matrix is too uncertain for these parameters
-#'     ...": The OMEGA or SIGMA named in the warning has an RSE above 100%. FREM
-#'     results calculated from the sampled parameters should not be used. The
-#'     remedy is a better covariance step, a bootstrap or a SIR. THETAs are
-#'     sampled in the same way above and below the limit. Forest plots of FFEM
-#'     and scm models use only the THETAs, and are not affected.
-#'   * Warning "The sampled variances are likely to be too high ...": Variances
-#'     with covariances between them have an RSE above 50% and up to 100%. FREM
-#'     coefficients are much less affected.
-#'   * Warning "The estimate of a variance is not positive ...": Negative
-#'     variances can be drawn for the OMEGA or SIGMA named in the warning.
-#'   * Warning "Dropped k of N bootstrap samples ...": With `n`, runs with
-#'     missing values are left out of the mean and the covariance matrix.
-#'     Without `n`, the runs are kept.
+#'     ...": The OMEGA or SIGMA named in the warning has an RSE above 100%, and
+#'     negative variances can be drawn. The usual reason is a problem in the
+#'     covariance step. FREM results calculated from the sampled parameters
+#'     should not be used. The remedy is a better covariance step, a bootstrap
+#'     or a SIR. THETAs are sampled in the same way above and below the limit,
+#'     so Forest plots of FFEM and scm models, which use only the THETAs, are
+#'     not affected.
+#'   * Warning "The sampled variances are likely to be too high for these
+#'     parameters ...": An OMEGA or SIGMA with covariances has an RSE above 50%.
+#'     FREM coefficients are much less affected. If the variances matter, use a
+#'     bootstrap or SIR without `n`.
+#'   * Warning "The estimate of a variance is not positive, although it has a
+#'     standard error ...": Negative variances can be drawn for the OMEGA or
+#'     SIGMA named in the warning. Check the model output.
+#'   * Warning "Dropped k of N bootstrap samples ... with missing or non-finite
+#'     parameter values ...": Do nothing when a few runs are dropped. When many
+#'     are dropped, find out why the runs lack values. Without `n`, the runs are
+#'     kept.
 #'   * Warning "k of N rows in the file were dropped because the OFV is 0 or
-#'     missing ...": More than half of the rows were dropped. Either many runs
-#'     failed, or the file is not the `raw_results` file of a bootstrap.
+#'     missing ...": Check that the file is the `raw_results` file of a
+#'     bootstrap, and find out why the runs failed.
 #'   * Error "Critical Mismatch ...": NONMEM left out parameters from the `.cov`
 #'     file. Read the `.ext` file with [getExt()], remove the columns of the
 #'     parameters that are not in the `.cov` file, and give the data frame as
 #'     `extFile`.
 #'   * Error "... raw_results_structure does not exist and indexvec is not
-#'     provided": This file from PsN must be in the same folder as the
-#'     `raw_results` file, unless `indexvec` is given.
+#'     provided": PsN writes this file next to the `raw_results` file. Copy both
+#'     files together, or give `indexvec`.
 #'
 #' @references Jonsson EN, Nyberg J. A quantitative approach to the choice of
 #'   number of samples for percentile estimation in bootstrap and visual
