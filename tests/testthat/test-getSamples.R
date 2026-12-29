@@ -501,3 +501,70 @@ test_that("getSamples names the parameter when the .cov file has a non-finite va
     fixed = TRUE
   )
 })
+
+test_that("getSamples asks for the .ext file when the input is a .cov file", {
+  covFile <- system.file("extdata", "SimVal/run7.cov", package = "PMXForest")
+  expect_error(
+    getSamples(covFile, n = 5),
+    "Need to provide an .ext file when input is a .cov file.",
+    fixed = TRUE
+  )
+})
+
+test_that("getSamples does not sample an OBJ column in a data frame", {
+  dfParameters <- data.frame(
+    THETA1 = c(1, 1.1, 0.9, 1.05),
+    THETA2 = c(2, 2.2, 1.8, 1.9)
+  )
+  set.seed(42)
+  expected <- getSamples(dfParameters, n = 5)
+  expect_equal(names(expected), c("THETA1", "THETA2", "OBJ"))
+
+  ## The OBJ column varies, is not the last one and has a missing value
+  withObj <- cbind(OBJ = c(100, 103, NA, 98), dfParameters)
+  set.seed(42)
+  res <- expect_silent(getSamples(withObj, n = 5))
+  expect_identical(res, expected)
+
+  ## Without n the data frame is returned as it is
+  expect_identical(getSamples(withObj), withObj)
+})
+
+test_that("getSamples draws one parameter vector with n = 1", {
+  covFile <- system.file("extdata", "SimVal/run7.cov", package = "PMXForest")
+  extFile <- system.file("extdata", "SimVal/run7.ext", package = "PMXForest")
+  bootFile <- system.file("extdata", "SimVal/bs7.dir/raw_results_run7bs.csv", package = "PMXForest")
+  ext <- subset(getExt(extFile), ITERATION == "-1000000000")[, -1]
+
+  ## A file gives the final estimates and the vector, with the names of the .ext file
+  for (input in c(covFile, bootFile)) {
+    set.seed(42)
+    res <- getSamples(input, extFile = extFile, n = 1)
+    expect_identical(names(res), names(ext))
+    expect_equal(nrow(res), 2)
+    expect_equal(unlist(res[1, ]), unlist(ext))
+    ## The vector is a draw: the free parameters differ from the estimates and
+    ## the fixed ones do not
+    set.seed(42)
+    many <- getSamples(input, extFile = extFile, n = 25)
+    free <- vapply(many[-1, names(many) != "OBJ"], function(x) length(unique(x)) > 1, NA)
+    expect_true(all(res[2, names(free)[free]] != res[1, names(free)[free]]))
+    expect_equal(unlist(res[2, names(free)[!free]]), unlist(many[2, names(free)[!free]]))
+  }
+
+  ## A data frame gives the vector alone
+  dfParameters <- getSamples(bootFile, extFile = extFile)
+  dfParameters$OBJ <- NULL
+  set.seed(42)
+  res <- getSamples(dfParameters, n = 1)
+  expect_identical(names(res), names(ext))
+  expect_equal(nrow(res), 1)
+
+  ## The one vector is the draw around the mean, not a value repeated over the columns
+  set.seed(42)
+  draw <- mvrnorm_vector(colMeans(dfParameters), cov(dfParameters),
+    fixed_mu = apply(cov(dfParameters), 2, function(x) all(x == 0))
+  )
+  theta <- grep("^THETA", names(res))
+  expect_equal(unname(unlist(res[theta])), unname(draw[theta]))
+})
