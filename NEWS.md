@@ -14,6 +14,19 @@
   block with covariances and an RSE of 50% to 100%, because the sampled
   variances are likely too high.
 
+## Bug fixes
+
+* **`getSamples()` stops with the message that an `.ext` file is needed when
+  only a `.cov` file is given.** The error was "object 'dfExt' not found".
+* **`getSamples()` leaves an `OBJ` column in a data frame out of the sampling.**
+  With `n`, the number of vectors to draw, `OBJ` was sampled as a parameter, and
+  the result had two `OBJ` columns instead of one. With a given seed, the drawn
+  parameters change once when the `OBJ` values differ between rows, as in a
+  `getSamples()` result for a `.cov` file or a SIR. The distribution is as
+  before. Without `OBJ`, nothing changes.
+* **`getSamples()` draws a single parameter vector with `n = 1`.** Until now, an
+  error was given. For a file, the vector comes after the final estimates.
+
 # PMXForest 1.5.0
 
 ## Changes to existing behaviour
